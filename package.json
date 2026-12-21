@@ -1,0 +1,17 @@
+{
+  "name": "vocabflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "1行メモでカードになる英単語アプリ（ビルド不要PWA）",
+  "scripts": {
+    "start": "node scripts/serve.cjs",
+    "test": "node --test tests/core.test.cjs",
+    "check": "node --check js/core.js && node --check js/preset.js && node --check js/store.js && node --check js/api.js && node --check js/app.js && node --check js/dopa.js && node --check js/persist.js && node --check js/config.js &&node --check sw.js",
+    "share": "node scripts/apk-share.cjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0"
+  }
+}

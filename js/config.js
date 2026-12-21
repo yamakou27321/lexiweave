@@ -1,0 +1,3 @@
+// 同期を使うときだけ Supabase の「Project URL」と「anon public key」を入れる。
+// anon キーは公開前提の鍵(RLSで守る)。service_role キーは絶対にここへ書かない。
+window.SYNC_CONFIG = { url: '', anonKey: '' };

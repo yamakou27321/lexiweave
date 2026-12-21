@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.youtube.com https://s.ytimg.com blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-src 'self' https://app.vocabflow.android https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://*.mzstatic.com; media-src 'self' https: http: data: blob:; connect-src 'self' https: http: blob: data:;">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f0e6">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="1行メモするだけでカードになる、現場で使える英単語アプリ。">
+  <title>VocabFlow — 英単語カード</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- アイコンスプライト -->
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="15" rx="2.5"/><path d="M7 3h11a3 3 0 0 1 3 3v11"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9H5Z"/><path d="M17 8.5a5 5 0 0 1 0 7"/><path d="M20 6a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5 14.7 9l6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9L12 3.5Z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 6 3-6 3V9Z"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  </svg>
+
+  <div id="app">
+    <header class="topbar">
+      <button id="backBtn" class="icon-btn" aria-label="戻る" hidden>
+        <svg><use href="#i-back"/></svg>
+      </button>
+      <button id="brandHome" class="brand" aria-label="ホームへ">
+        <span class="brand-mark">V</span>
+        <span class="brand-name">Vocab<span>Flow</span></span>
+      </button>
+      <button id="settingsBtn" class="icon-btn" aria-label="設定">
+        <svg><use href="#i-gear"/></svg>
+      </button>
+    </header>
+
+    <main id="main">
+      <!-- ================= HOME ================= -->
+      <section class="screen is-active" id="screen-home">
+        <div class="hero">
+          <div class="hero-top">
+            <span class="hero-kicker" id="heroKicker">今日</span>
+            <span class="hero-streak" id="heroStreak" hidden><b>0</b>日連続</span>
+          </div>
+          <h1 class="hero-title" id="heroTitle">今日の復習</h1>
+          <div class="hero-count"><b id="dueCount">0</b><span>枚</span></div>
+          <button class="btn btn-primary btn-xl" id="startReview">
+            <svg><use href="#i-cards"/></svg>
+            <span>復習をはじめる</span>
+          </button>
+          <div class="hero-sub">
+            <button class="link-btn" id="startNew">新規 <b id="newCount">0</b></button>
+            <span class="dot">·</span>
+            <button class="link-btn" id="startAll">すべて <b id="allCount">0</b></button>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat"><b id="statTotal">0</b><span>カード</span></div>
+          <div class="stat"><b id="statKnown">0</b><span>習得済み</span></div>
+          <div class="stat"><b id="statToday">0</b><span>今日の学習</span></div>
+          <div class="stat"><b id="statStreak">0</b><span>連続日</span></div>
+        </div>
+
+        <section class="block">
+          <div class="block-head">
+            <h2>ジャンルから</h2>
+            <button class="link-btn" id="deckBtn">デッキを見る</button>
+          </div>
+          <div class="chips" id="tagChips"></div>
+        </section>
+
+        <section class="block" id="recentBlock" hidden>
+          <div class="block-head"><h2>最近追加</h2><span class="muted" id="recentCount"></span></div>
+          <ul class="mini-list" id="recentList"></ul>
+        </section>
+
+        <div class="empty-cta" id="emptyCta" hidden>
+          <h2>まずカードを用意しよう</h2>
+          <p>初期単語デッキを入れるか、1行メモから作れます。</p>
+          <div class="btn-row center">
+            <button class="btn btn-ghost" id="emptyPreset">初期デッキを追加</button>
+            <button class="btn btn-primary" id="emptyAdd">1行メモで作る</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= EDITOR ================= -->
+      <section class="screen" id="screen-editor">
+        <div class="screen-head">
+          <h1>爆速メモ</h1>
+          <p class="muted">1行＝1枚。区切り（-> / ： / 空白）や #ジャンルタグ を自動判定します。</p>
+        </div>
+
+        <textarea id="editorInput" class="editor-input" rows="7" spellcheck="false"
+          autocapitalize="off" autocorrect="off"
+          placeholder="accommodate -> 収容する、要望に応える #接客&#10;オームの法則の公式 -> V = RI #抵抗の接続&#10;take care of（世話する）&#10;gratitude"></textarea>
+
+        <div class="genre-bar">
+          <label class="switch editor-autocat">
+            <input type="checkbox" id="editorAutoCat">
+            <span>自動カテゴライズ（#タグ・教科を自動判定）</span>
+          </label>
+          <div class="genre-grid">
+            <label class="genre-field">
+              <span>教科（大枠）</span>
+              <input id="editorSubject" type="text" list="subjectList" placeholder="例: 物理 / 英語（手動入力可）" autocomplete="off">
+              <datalist id="subjectList"></datalist>
+            </label>
+            <label class="genre-field">
+              <span>単元・ジャンル</span>
+              <input id="editorGenre" type="text" list="genreList" placeholder="例: 電気回路（任意）" autocomplete="off">
+              <datalist id="genreList"></datalist>
+            </label>
+          </div>
+        </div>
+
+        <div class="editor-toolbar">
+          <button class="btn btn-ghost btn-sm" id="ocrBtn">
+            <svg><use href="#i-camera"/></svg><span>紙から取込</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="textFileBtn" type="button">
+            <span>テキスト読込</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="editorAiCheckBtn" type="button">
+            <svg><use href="#i-spark"/></svg><span>AIチェック</span>
+          </button>
+          <input id="textFileInput" type="file" accept=".txt,.md,.csv,text/plain" hidden>
+          <span class="muted" id="parseCount">0枚</span>
+          <button class="link-btn" id="clearBtn">クリア</button>
+        </div>
+
+        <div id="editorAiProposalBox" class="ai-proposal-box" hidden></div>
+
+        <div class="preview" id="preview"></div>
+
+        <div class="editor-actions">
+          <button class="btn btn-primary btn-block" id="addBtn" disabled>
+            <svg><use href="#i-plus"/></svg><span>カードとして登録</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= STUDY ================= -->
+      <section class="screen" id="screen-study">
+        <div class="study-hub" id="studyHub">
+          <div class="screen-head">
+            <h1>学習</h1>
+            <p class="muted">教科・単元フォルダを選んで学習をはじめられます。</p>
+          </div>
+          <div class="study-media-grid">
+            <button type="button" class="media-mode-card is-video" id="openVideoBtn">
+              <span class="media-mode-ico"><svg><use href="#i-video"/></svg></span>
+              <span class="media-mode-body">
+                <strong>動画モード</strong>
+                <small>YouTube字幕＋自動和訳</small>
+              </span>
+            </button>
+            <button type="button" class="media-mode-card is-music" id="openMusicBtn">
+              <span class="media-mode-ico"><svg><use href="#i-music"/></svg></span>
+              <span class="media-mode-body">
+                <strong>音楽モード</strong>
+                <small>洋楽の歌詞で単語学習</small>
+              </span>
+            </button>
+          </div>
+          <div class="study-hub-tools">
+            <div class="seg-group" id="dirToggle" role="group" aria-label="出題の向き">
+              <button type="button" class="seg-btn is-active" data-dir="normal">表→裏（英→日）</button>
+              <button type="button" class="seg-btn" data-dir="reverse">裏→表（日→英）</button>
+            </div>
+            <div class="study-hub-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="openPaperBtn">紙併用モードで解く</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="studyDeckBtn">デッキを見る</button>
+            </div>
+          </div>
+          <div id="studyResumeBox"></div>
+          <div class="study-folder-list" id="studyFolderList"></div>
+        </div>
+
+        <div class="study-session" id="studySession" hidden>
+          <div class="study-top">
+            <button class="icon-btn" id="quitStudy" aria-label="学習を終了">
+              <svg><use href="#i-close"/></svg>
+            </button>
+            <div class="progress"><div class="progress-fill" id="studyProgress"></div></div>
+            <button type="button" class="dir-pill" id="studyDirBtn">表→裏</button>
+            <span class="study-counter" id="studyCounter">0/0</span>
+          </div>
+
+          <div class="dopa-hud">
+            <div class="dopa-score"><small>SCORE</small><b id="dopaScore">0</b></div>
+            <div class="dopa-level"><span id="dopaLevelText"></span><div class="dopa-gauge"><div id="dopaGauge"></div></div></div>
+            <button type="button" class="dopa-mute" id="dopaMute" aria-label="演出の音を消す" aria-pressed="false">🔊</button>
+          </div>
+
+          <div class="seg-group dopa-style" id="dopaStyle" role="group" aria-label="遊び方">
+            <button type="button" class="seg-btn" data-style="cards">単語帳</button>
+            <button type="button" class="seg-btn" data-style="quiz">3択クイズ</button>
+          </div>
+
+          <div class="quiz" id="quizBox">
+            <div class="quiz-timer"><div id="quizBar"></div></div>
+            <div class="quiz-time" id="quizTime" aria-live="off"></div>
+            <div class="quiz-q" id="quizQ"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+          </div>
+
+          <div class="card-stage" id="cardStage">
+            <div class="study-card" id="studyCard">
+              <div class="card-face card-front" id="cardFront"></div>
+              <div class="card-face card-back" id="cardBack"></div>
+            </div>
+            <span class="swipe-stamp is-good" id="stampGood" aria-hidden="true">言える!</span>
+            <span class="swipe-stamp is-again" id="stampAgain" aria-hidden="true">まだ</span>
+          </div>
+
+          <p class="study-hint" id="studyHint">タップで意味を表示</p>
+
+          <div class="grade-bar">
+            <button class="grade grade-again" id="againBtn" disabled>
+              <b>×</b><small>まだ</small>
+            </button>
+            <button class="grade grade-flip" id="flipBtn">めくる</button>
+            <button class="grade grade-good" id="goodBtn" disabled>
+              <b>○</b><small>言える</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="paper-session" id="paperSession" hidden>
+          <div class="paper-top">
+            <button class="icon-btn" id="quitPaper" aria-label="紙併用モードを閉じる">
+              <svg><use href="#i-close"/></svg>
+            </button>
+            <h2 class="paper-top-title">紙併用モード</h2>
+            <button type="button" class="dir-pill" id="paperDirBtn">表→裏</button>
+          </div>
+
+          <div class="paper-setup" id="paperSetup">
+            <div class="paper-card">
+              <label class="field">出題範囲（教科・単元）
+                <select id="paperTarget"></select>
+              </label>
+              <div class="field">出題数
+                <div class="seg-group" id="paperScopeGroup" role="group">
+                  <button type="button" class="seg-btn is-active" data-paper-scope="partial">一部</button>
+                  <button type="button" class="seg-btn" data-paper-scope="all">全部</button>
+                </div>
+              </div>
+              <div class="paper-count-row" id="paperCountRow">
+                <div class="paper-presets">
+                  <button type="button" class="btn btn-ghost btn-sm" data-paper-preset="10">10問</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-paper-preset="20">20問</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-paper-preset="30">30問</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-paper-preset="50">50問</button>
+                </div>
+                <label class="field">問数指定
+                  <input id="paperCount" type="number" min="1" max="500" value="20">
+                </label>
+              </div>
+              <label class="field">並び順
+                <select id="paperOrder">
+                  <option value="priority">復習・未習得優先</option>
+                  <option value="random">ランダム</option>
+                  <option value="sequence">登録順</option>
+                </select>
+              </label>
+              <p class="hint" id="paperSetupHint"></p>
+              <button type="button" class="btn btn-primary btn-block" id="paperStartBtn">問題を表示する</button>
+            </div>
+          </div>
+
+          <div class="paper-sheet" id="paperSheet" hidden>
+            <div class="paper-sheet-head" id="paperSheetHead">
+              <span class="muted" id="paperSheetInfo">0問</span>
+              <div class="paper-bulk-btns" id="paperBulkBtns" hidden>
+                <button type="button" class="btn btn-ghost btn-sm" id="paperAllGood">すべて○</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="paperAllAgain">すべて×</button>
+              </div>
+            </div>
+            <div class="paper-list" id="paperList"></div>
+            <div class="paper-footer" id="paperFooter">
+              <button type="button" class="btn btn-primary btn-block" id="paperRevealBtn">解答を表示して丸付け</button>
+              <div class="paper-submit-row" id="paperSubmitRow" hidden>
+                <span class="paper-live-score" id="paperLiveScore">○ 0 / × 0</span>
+                <button type="button" class="btn btn-primary grow" id="paperSubmitBtn">結果を記録する</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="paper-summary" id="paperSummary" hidden></div>
+        </div>
+
+        <!-- ===== 動画モード (Linglass風 YouTube + 自動字幕和訳 + 単語登録) ===== -->
+        <div class="media-session" id="videoSession" hidden>
+          <div class="media-top">
+            <button class="icon-btn" id="quitVideo" aria-label="動画モードを閉じる"><svg><use href="#i-close"/></svg></button>
+            <h2 class="media-top-title" id="videoHeaderTitle">視聴・YouTube学習</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="videoBackListBtn" hidden>一覧へ</button>
+          </div>
+
+          <nav class="video-tabs" id="videoTabs" aria-label="動画の切り替え">
+            <button type="button" class="video-tab is-active" id="videoHomeTab"><span aria-hidden="true">🏠</span>ホーム</button>
+            <button type="button" class="video-tab" id="openShortsBtn"><span aria-hidden="true">⚡</span>ショート</button>
+          </nav>
+
+          <div class="shorts-view" id="videoShortsView" hidden>
+            <div class="shorts-feed" id="shortsFeed" tabindex="0" aria-label="ショート動画（上下スワイプで次へ）"></div>
+          </div>
+
+          <div class="media-list-view" id="videoListView">
+            <div class="linglass-topbar">
+              <div class="linglass-link-pill">
+                <span class="linglass-link-ico" aria-hidden="true">🔗</span>
+                <input id="videoLinkInput" type="text" placeholder="YouTubeのリンクを貼り付け / 検索" autocomplete="off" spellcheck="false">
+                <button type="button" class="linglass-go-btn" id="videoGoBtn" aria-label="動画を開く・検索">→</button>
+              </div>
+              <button type="button" class="linglass-hist-btn" id="videoHistoryBtn" aria-label="視聴履歴">履歴</button>
+            </div>
+
+            <div class="linglass-subpanel" id="videoSearchResultsBox" hidden></div>
+            <div class="linglass-subpanel" id="videoHistoryBox" hidden></div>
+
+            <div class="linglass-section-head">
+              <div class="linglass-section-title">
+                <svg class="linglass-spark" aria-hidden="true"><use href="#i-spark"/></svg>
+                <b>登録チャンネルの最新動画</b>
+              </div>
+              <button type="button" class="linglass-more-link" id="openChannelMgrBtn">すべてのチャンネル ›</button>
+            </div>
+
+            <div class="linglass-add-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="quickAddChannelBtn">＋ YouTubeチャンネルを登録</button>
+              <button type="button" class="link-btn" id="refreshChannelsBtn">最新を取得</button>
+            </div>
+
+            <div class="linglass-shelves" id="videoChannelShelves"></div>
+            <div class="media-saved-list" id="videoSavedList"></div>
+          </div>
+
+          <div class="linglass-channel-all" id="videoChannelAllView" hidden>
+            <div class="linglass-section-head">
+              <b id="videoChannelAllTitle">チャンネル動画一覧</b>
+              <button type="button" class="btn btn-ghost btn-sm" id="videoChannelAllRefreshBtn">再読込</button>
+            </div>
+            <div class="linglass-grid" id="videoChannelAllGrid"></div>
+          </div>
+
+          <div class="media-player-view" id="videoPlayerView" hidden>
+            <div class="linglass-sticky-player">
+              <div class="video-embed-wrap" id="videoEmbedWrap"></div>
+              <div class="linglass-ctrl-bar">
+                <button type="button" class="ctrl-chip" id="videoPrevCueBtn" title="前の文">⏮</button>
+                <button type="button" class="ctrl-chip" id="videoRepeatCueBtn" title="この文をリピート">🔁 リピート</button>
+                <button type="button" class="ctrl-chip" id="videoNextCueBtn" title="次の文">⏭</button>
+                <button type="button" class="ctrl-chip" id="videoSpeedBtn" title="再生速度">1.0x</button>
+                <button type="button" class="ctrl-chip is-on" id="videoToggleJaBtn">和訳 ON</button>
+                <button type="button" class="ctrl-chip ctrl-primary" id="videoStudyCardsBtn">単語学習</button>
+              </div>
+            </div>
+            <div class="media-scroll-body" id="videoScrollBody">
+              <div class="bulk-vocab-bar">
+                <button type="button" class="btn btn-primary btn-sm bulk-vocab-trigger" id="videoBulkVocabBtn">
+                  <svg><use href="#i-spark"/></svg><span>まとめて単語帳を作成</span>
+                </button>
+              </div>
+              <div class="media-toolbar compact">
+                <button type="button" class="btn btn-ghost btn-sm" id="videoTranslateBtn"><svg><use href="#i-spark"/></svg><span>AIで自然訳</span></button>
+                <button type="button" class="btn btn-ghost btn-sm" id="videoExtractBtn">重要表現を抽出</button>
+                <span class="muted media-status-pill" id="videoCaptionStatus"></span>
+              </div>
+              <details class="media-card media-add-details" id="videoManualSubDetails">
+                <summary class="media-card-head"><b>手動で字幕を貼り付け・編集（SRT/VTT/テキスト）</b></summary>
+                <div class="media-add-body">
+                  <textarea id="videoSubInput" rows="4" spellcheck="false" placeholder="自動字幕が取れない動画では、ここにSRT/文字起こしを貼れます。"></textarea>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-ghost btn-sm" id="videoSubFileBtn">字幕ファイル(.srt/.vtt/.txt)</button>
+                    <input id="videoSubFileInput" type="file" accept=".srt,.vtt,.txt,text/plain" hidden>
+                    <button type="button" class="btn btn-primary btn-sm" id="videoSaveBtn">字幕を反映</button>
+                  </div>
+                </div>
+              </details>
+              <div id="videoExtractedBox"></div>
+              <div class="cue-list" id="videoTranscript"></div>
+            </div>
+            <button type="button" class="jump-current-btn" id="videoJumpCurrentBtn" hidden>現在地に戻る</button>
+          </div>
+        </div>
+
+        <!-- ===== 音楽モード (YouTube音楽検索 + 自動歌詞/和訳 + 単語登録) ===== -->
+        <div class="media-session" id="musicSession" hidden>
+          <div class="media-top">
+            <button class="icon-btn" id="quitMusic" aria-label="音楽モードを閉じる"><svg><use href="#i-close"/></svg></button>
+            <h2 class="media-top-title" id="musicHeaderTitle">音楽モード（YouTube）</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="musicBackListBtn" hidden>一覧へ</button>
+          </div>
+
+          <div class="media-list-view" id="musicListView">
+            <div class="media-card">
+              <div class="media-card-head">
+                <b>YouTubeから洋楽・曲を検索</b>
+              </div>
+              <div class="field-row">
+                <label class="field grow">曲名・アーティスト・YouTube URL
+                  <input id="musicSearchInput" type="search" placeholder="例: Shape of You / Taylor Swift / Ado" autocomplete="off">
+                </label>
+                <button type="button" class="btn btn-primary btn-sm" id="musicSearchBtn">検索</button>
+              </div>
+              
+              <div class="media-search-results" id="musicSearchResults"></div>
+            </div>
+
+            <section class="chart" aria-label="人気の曲">
+              <div class="chips" id="musicChartChips"></div>
+              <div class="chart-grid" id="musicChartGrid"></div>
+            </section>
+
+            <div class="media-saved-list" id="musicSavedList"></div>
+
+            <details class="media-card media-add-details">
+              <summary class="media-card-head"><b>手動入力 / LRCファイルから追加</b></summary>
+              <div class="media-add-body">
+                <div class="genre-grid">
+                  <label class="field">曲名
+                    <input id="musicManualTitle" type="text" placeholder="例: Starlight" autocomplete="off">
+                  </label>
+                  <label class="field">アーティスト
+                    <input id="musicManualArtist" type="text" placeholder="例: Muse" autocomplete="off">
+                  </label>
+                </div>
+                <label class="field">YouTube MV URL（任意）
+                  <input id="musicManualYtUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false">
+                </label>
+                <label class="field">歌詞（LRC または 英語歌詞 / 「英語 -> 和訳」も可）
+                  <textarea id="musicManualLyrics" rows="4" spellcheck="false" placeholder="[00:12.00] Every line tells a story&#10;Every word stays with me"></textarea>
+                </label>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-ghost btn-sm" id="musicFileBtn">LRC/テキスト読込</button>
+                  <input id="musicFileInput" type="file" accept=".lrc,.txt,text/plain" hidden>
+                  <button type="button" class="btn btn-primary btn-sm" id="musicSaveBtn">保存して開く</button>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="media-player-view" id="musicPlayerView" hidden>
+            <div class="music-meta-head" id="musicMetaHead"></div>
+            <div class="linglass-sticky-player">
+              <div class="video-embed-wrap" id="musicEmbedWrap" hidden></div>
+              <div class="linglass-ctrl-bar">
+                <button type="button" class="ctrl-chip" id="musicPrevCueBtn" title="前の歌詞">⏮</button>
+                <button type="button" class="ctrl-chip" id="musicRepeatCueBtn" title="この行をリピート">🔁 リピート</button>
+                <button type="button" class="ctrl-chip" id="musicNextCueBtn" title="次の歌詞">⏭</button>
+                <button type="button" class="ctrl-chip" id="musicSpeedBtn" title="再生速度">1.0x</button>
+                <button type="button" class="ctrl-chip is-on" id="musicToggleJaBtn">和訳 ON</button>
+                <button type="button" class="ctrl-chip ctrl-primary" id="musicStudyCardsBtn">単語学習</button>
+              </div>
+            </div>
+            <div class="media-scroll-body" id="musicScrollBody">
+              <div class="bulk-vocab-bar">
+                <button type="button" class="btn btn-primary btn-sm bulk-vocab-trigger" id="musicBulkVocabBtn">
+                  <svg><use href="#i-spark"/></svg><span>まとめて単語帳を作成</span>
+                </button>
+              </div>
+              <div class="media-toolbar compact">
+                <button type="button" class="btn btn-ghost btn-sm" id="musicTranslateBtn"><svg><use href="#i-spark"/></svg><span>AIで自然訳</span></button>
+                <button type="button" class="btn btn-ghost btn-sm" id="musicExtractBtn">重要表現を抽出</button>
+                <span class="muted media-status-pill" id="musicLyricsStatus"></span>
+              </div>
+              <p class="hint">歌詞の英単語をタップすると意味・発音の確認や1タップ登録ができます。</p>
+              <div id="musicExtractedBox"></div>
+              <div class="cue-list" id="musicLyricsList"></div>
+            </div>
+            <button type="button" class="jump-current-btn" id="musicJumpCurrentBtn" hidden>現在地に戻る</button>
+          </div>
+        </div>
+
+        <div class="quick-word-bar" id="quickWordBar" hidden>
+          <div class="qw-main">
+            <div class="qw-head">
+              <strong class="qw-term" id="qwTerm"></strong>
+              <span class="qw-ipa" id="qwIpa"></span>
+              <button type="button" class="qw-audio-btn" id="qwAudioBtn" aria-label="発音を再生"><svg><use href="#i-sound"/></svg></button>
+            </div>
+            <div class="qw-meaning" id="qwMeaning">意味を取得中…</div>
+          </div>
+          <div class="qw-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="qwDeepBtn">詳しく</button>
+            <button type="button" class="btn btn-primary btn-sm" id="qwQuickAddBtn">＋登録</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="qwDetailBtn">詳細</button>
+            <button type="button" class="icon-btn qw-close-btn" id="qwCloseBtn" aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-btn is-active" data-nav="home">
+        <svg><use href="#i-home"/></svg><span>ホーム</span>
+      </button>
+      <button class="nav-btn" data-nav="editor">
+        <svg><use href="#i-plus"/></svg><span>追加</span>
+      </button>
+      <button class="nav-btn" data-nav="study">
+        <svg><use href="#i-cards"/></svg><span>学習</span>
+      </button>
+    </nav>
+
+    <!-- ================= SHEETS ================= -->
+    <div class="sheet" id="settingsSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>設定</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sheet-body">
+          <section class="form-block">
+            <h3>モード</h3>
+            <label class="field">学習モード
+              <select id="setUiMode">
+                <option value="normal">通常モード</option>
+                <option value="dopa">スーパードパガキモード</option>
+              </select>
+            </label>
+            <label class="field">3択クイズの持ち時間
+              <select id="setQuizSeconds">
+                <option value="5">5秒</option>
+                <option value="8">8秒</option>
+                <option value="15">15秒</option>
+                <option value="30">30秒（計算問題向け）</option>
+              </select>
+            </label>
+            <p class="hint">ドパガキ: 単語カードを右スワイプで「言える」、左スワイプで「まだ」。タップで答え。正解するとパチンコ風の演出（音・振動あり）。</p>
+          </section>
+
+          <section class="form-block">
+            <h3>AI設定（Gemini / FreeLLMAPI）</h3>
+            <p class="hint">単語の意味・例文・歌詞/字幕の和訳に使用します。キーはこの端末の中だけに保存されます。</p>
+            <div class="ai-quick-paste">
+              <label class="field">かんたん一括入力（BASE_URL=… / API_KEY=… をそのまま貼り付け）
+                <textarea id="setAiQuickPaste" rows="2" spellcheck="false" autocomplete="off"
+                  placeholder="BASE_URL=http://127.0.0.1:31415/v1&#10;API_KEY=freellmapi-..."></textarea>
+              </label>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm grow" id="applyAiPasteBtn">反映して接続テスト</button>
+              </div>
+              <p class="hint" id="aiQuickPasteStatus"></p>
+            </div>
+            <label class="field">AIプロバイダ
+              <select id="setAiProvider">
+                <option value="gemini">Google Gemini API</option>
+                <option value="freellmapi">FreeLLMAPI（OpenAI互換）</option>
+              </select>
+            </label>
+            <div id="geminiFields">
+              <label class="field">Gemini APIキー
+                <input id="setKey" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+              </label>
+              <div class="field-row">
+                <label class="field grow">モデル
+                  <input id="setModel" list="modelList" spellcheck="false" placeholder="gemini-3.5-flash-lite">
+                  <datalist id="modelList">
+                    <option value="gemini-3.5-flash-lite"></option>
+                    <option value="gemini-3.6-flash"></option>
+                    <option value="gemini-3.8-flash"></option>
+                    <option value="gemini-3-flash-preview"></option>
+                  </datalist>
+                </label>
+              </div>
+            </div>
+            <div id="freeLlmFields" hidden>
+              <label class="field">FreeLLMAPI Base URL
+                <input id="setFreeLlmUrl" type="url" placeholder="http://localhost:3001/v1" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">FreeLLMAPI キー（不要なら空欄）
+                <input id="setFreeLlmKey" type="password" placeholder="freellmapi-…" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">モデル（ルーティング）
+                <input id="setFreeLlmModel" list="freeLlmModelList" spellcheck="false" placeholder="auto">
+                <datalist id="freeLlmModelList">
+                  <option value="auto"></option>
+                  <option value="auto:fast"></option>
+                  <option value="auto:smart"></option>
+                  <option value="auto:reliable"></option>
+                  <option value="auto:cheap"></option>
+                </datalist>
+              </label>
+            </div>
+            <div style="margin-bottom:10px">
+              <button class="btn btn-ghost btn-sm btn-block" id="testKey">接続テスト</button>
+            </div>
+            <label class="switch"><input type="checkbox" id="setAutoEnrich"><span>登録時に意味・例文・タグを自動補完</span></label>
+            <label class="switch"><input type="checkbox" id="setAutoCategorize"><span>自動カテゴライズ（#タグ・教科を自動判定）</span></label>
+            <label class="switch"><input type="checkbox" id="setAutoAudio"><span>カード表示時に音声を自動再生</span></label>
+            <label class="switch"><input type="checkbox" id="setShowIpa"><span>発音記号（IPA）を表示</span></label>
+            <label class="field">1回の学習枚数
+              <input id="setSessionSize" type="number" min="5" max="100" step="5">
+            </label>
+          </section>
+
+          <section class="form-block">
+            <h3>AI出力形式プロンプト（コピペ用）</h3>
+            <p class="hint">ChatGPT・Geminiなどに貼って使う、出力形式だけの指定プロンプトです。作りたいテーマや問題数は自分で書き足してください。</p>
+            <pre class="prompt-code"><code id="aiPromptCode">以下の形式で1行につき1つ出力してください。余計な説明や番号は付けないでください。
+
+【出力形式】
+問題（または単語） -&gt; 答え（または意味） || 誤答1 || 誤答2 || 誤答3 #単元・タグ
+
+【ルール】
+・誤答は3択クイズのひっかけに使います。正解と紛らわしく、でも明確に間違いのものを3つ。
+・「||」の前後には半角スペースを入れてください。
+
+【出力例】
+accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #接客
+オームの法則の公式 -&gt; V = RI || V = R/I || R = VI || I = VR #抵抗の接続</code></pre>
+            <button type="button" class="btn btn-ghost btn-sm btn-block" id="copyPromptBtn">プロンプトをコピー</button>
+          </section>
+
+          <section class="form-block">
+            <h3>データ</h3>
+            <div class="btn-row">
+              <button class="btn btn-ghost btn-sm" id="addPresetBtn">初期単語を追加</button>
+              <button class="btn btn-ghost btn-sm" id="enrichAllBtn">例文を一括補完</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-ghost btn-sm" id="exportBtn">エクスポート</button>
+              <button class="btn btn-ghost btn-sm" id="importBtn">インポート</button>
+              <input id="importFile" type="file" accept="application/json,.json,.txt,.md,.csv,text/plain" hidden>
+            </div>
+            <p class="hint" id="storageInfo"></p>
+            <button class="btn btn-danger btn-block btn-sm" id="resetBtn">すべてのデータを削除</button>
+          </section>
+
+          <p class="hint">
+            外部データ: <b>Free Dictionary API</b>（キー不要・発音/音声/定義）と
+            <b>Google Gemini</b>（和訳・現場例文・タグ・OCR）。
+            DeepL APIはブラウザ直接アクセスがCORSで遮断されるため、本アプリではGeminiに統一しています。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="deckSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>デッキ</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sheet-body">
+          <div class="search-box">
+            <svg><use href="#i-search"/></svg>
+            <input id="deckSearch" type="search" placeholder="単語・意味・タグで検索" autocomplete="off">
+          </div>
+          <div class="deck-controls">
+            <div class="chips deck-chips" id="deckGenreChips"></div>
+            <button type="button" class="link-btn deck-select-toggle" id="deckSelectToggle">選択して削除</button>
+            <button type="button" class="link-btn deck-view-toggle" id="deckViewToggle">新着順に切替</button>
+          </div>
+          <div class="deck-select-bar" id="deckSelectBar" hidden>
+            <span class="deck-select-count" id="deckSelectCount">0件選択中</span>
+            <div class="deck-select-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="deckSelectAll">すべて選択</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="deckSelectClear">解除</button>
+              <button type="button" class="btn btn-danger btn-sm" id="deckDeleteSelected" disabled>選択を削除</button>
+            </div>
+          </div>
+          <div class="deck-list" id="deckList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="editSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>カードを編集</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <form class="sheet-body" id="editForm">
+          <input type="hidden" id="editId">
+          <label class="field">表面（単語・問題）
+            <input id="editTerm" required autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">裏面（意味・答え）
+            <textarea id="editMeaning" rows="2"></textarea>
+          </label>
+          <label class="field">英語定義（辞書から自動取得）
+            <textarea id="editDefinition" rows="2" spellcheck="false"></textarea>
+          </label>
+          <div class="field-row">
+            <label class="field grow">発音記号
+              <input id="editReading" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="editAudio"><svg><use href="#i-sound"/></svg>再生</button>
+          </div>
+          <label class="field">例文（英語）
+            <textarea id="editExample" rows="2" spellcheck="false"></textarea>
+          </label>
+          <label class="field">例文の和訳
+            <textarea id="editExampleJa" rows="2"></textarea>
+          </label>
+          <label class="field">教科（大枠）
+            <input id="editSubject" list="subjectList" placeholder="例: 物理 / 英語" autocomplete="off">
+          </label>
+          <label class="field">単元・タグ（カンマ区切り）
+            <input id="editTags" placeholder="接客, 仕事" autocomplete="off">
+          </label>
+          <label class="field">3択クイズの誤答（1行に1つ・空欄なら自動）
+            <textarea id="editChoices" rows="3"></textarea>
+          </label>
+          <label class="field">自分用メモ
+            <textarea id="editNote" rows="2"></textarea>
+          </label>
+          <p class="hint" id="editMeta"></p>
+          <button type="button" class="btn btn-ghost btn-sm btn-block" id="editAiCheckBtn" style="margin-bottom:10px">
+            <svg><use href="#i-spark"/></svg><span>AIで内容をチェック・提案</span>
+          </button>
+          <div id="editAiProposalBox" class="ai-proposal-box" hidden></div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary grow">保存</button>
+            <button type="button" class="btn btn-danger" id="editDelete"><svg><use href="#i-trash"/></svg></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="sheet" id="ocrSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>紙のノートから取り込む</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sheet-body">
+          <label class="upload-zone" id="ocrZone">
+            <input id="ocrFile" type="file" accept="image/*" capture="environment" hidden>
+            <svg><use href="#i-camera"/></svg>
+            <b>写真を撮る / 選ぶ</b>
+            <span class="muted">単語と意味が写ったページ</span>
+          </label>
+          <img id="ocrPreview" class="ocr-preview" alt="取り込む画像" hidden>
+          <button class="btn btn-primary btn-block" id="ocrRun" disabled>読み取る</button>
+          <div class="ocr-status" id="ocrStatus"></div>
+          <p class="hint">AIキーがあると手書きも高精度。未設定の場合は無料OCR（活字向け）で読み取ります。結果はメモ欄に入るので、登録前に必ず確認してください。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="wordLookupSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>単語・表現をカードに登録</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <form class="sheet-body" id="wlForm">
+          <div class="field-row">
+            <label class="field grow">単語・表現（編集して熟語にできます）
+              <input id="wlTerm" required autocomplete="off" spellcheck="false">
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="wlAudioBtn"><svg><use href="#i-sound"/></svg>発音</button>
+          </div>
+          <p class="hint" id="wlStatus"></p>
+          <div id="wlIpa" class="card-ipa" style="margin:0 0 8px"></div>
+          <label class="field">意味（日本語）
+            <input id="wlMeaning" placeholder="意味を入力またはAIで自動取得" autocomplete="off">
+          </label>
+          <label class="field">英語定義（辞書）
+            <textarea id="wlDef" rows="2" spellcheck="false"></textarea>
+          </label>
+          <label class="field">文脈メモ
+            <input id="wlNote" placeholder="ニュアンス・補足（任意）" autocomplete="off">
+          </label>
+          <div class="genre-grid">
+            <label class="field">おおもとフォルダ（教科）
+              <input id="wlSubject" type="text" list="subjectList" placeholder="例: 英語 / 洋楽" autocomplete="off">
+            </label>
+            <label class="field">中身（単元・ジャンル）
+              <input id="wlTag" type="text" list="genreList" placeholder="例: 曲名・動画タイトル" autocomplete="off">
+            </label>
+          </div>
+          <div class="wl-context">
+            <div class="back-label">登場した文・歌詞</div>
+            <div id="wlContext" class="wl-context-en"></div>
+            <div id="wlContextJa" class="wl-context-ja"></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" id="wlDeepBtn"><svg><use href="#i-spark"/></svg><span>AIで詳しく調べる</span></button>
+            <button type="submit" class="btn btn-primary grow" id="wlAddBtn">単語カードに登録</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="sheet" id="channelManagerSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>YouTubeチャンネル管理</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sheet-body">
+          <div class="field-row">
+            <label class="field grow">チャンネル名・@ハンドル・YouTube URL
+              <input id="chSearchInput" type="search" placeholder="例: @TEDEd / Kurzgesagt / URL" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="chSearchBtn">検索・登録</button>
+          </div>
+          <p class="hint">登録したチャンネルの最新動画が、動画タブに最新順で自動表示されます。</p>
+          <div class="media-search-results" id="chSearchResults"></div>
+          <div class="channel-mgr-subhead">登録中のチャンネル</div>
+          <div class="media-saved-list" id="chRegisteredList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="bulkVocabSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>まとめて単語帳を作成</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sheet-body">
+          <div id="bvSetupView">
+            <p class="bv-source-title" id="bvSourceTitle"></p>
+            <div class="field">抽出の細かさ
+              <div class="bv-option-list">
+                <label class="bv-option-card">
+                  <input class="bv-sr-input" type="radio" name="bvDetail" value="simple" checked>
+                  <span class="bv-option-ico is-simple" aria-hidden="true"><svg><use href="#i-spark"/></svg></span>
+                  <div class="bv-option-body">
+                    <div class="bv-option-title">
+                      <strong>簡単に重要なものだけ</strong>
+                      <span class="bv-option-pill">8〜15語</span>
+                    </div>
+                    <span>覚える価値が高い重要単語・キーフレーズを厳選</span>
+                  </div>
+                  <span class="bv-check-dot" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
+                </label>
+                <label class="bv-option-card">
+                  <input class="bv-sr-input" type="radio" name="bvDetail" value="detailed">
+                  <span class="bv-option-ico is-detailed" aria-hidden="true"><svg><use href="#i-cards"/></svg></span>
+                  <div class="bv-option-body">
+                    <div class="bv-option-title">
+                      <strong>しっかり細かくまとめる</strong>
+                      <span class="bv-option-pill">25〜45語</span>
+                    </div>
+                    <span>基礎語を除いた語彙・熟語・表現を網羅的に抽出</span>
+                  </div>
+                  <span class="bv-check-dot" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
+                </label>
+              </div>
+            </div>
+            <div class="field">抽出する種類
+              <div class="seg-group" id="bvTargetGroup" role="group">
+                <button type="button" class="seg-btn is-active" data-bv-target="both">単語＋表現</button>
+                <button type="button" class="seg-btn" data-bv-target="words">単語中心</button>
+                <button type="button" class="seg-btn" data-bv-target="phrases">熟語・表現中心</button>
+              </div>
+            </div>
+            <div class="field">保存先フォルダ（追加タブと同じ2階層）
+              <div class="chips bv-folder-chips" id="bvSubjectChips"></div>
+              <div class="genre-grid" style="margin-top:6px">
+                <label class="genre-field">
+                  <span>おおもと（大枠）</span>
+                  <input id="bvSubject" type="text" list="subjectList" placeholder="例: 英語 / 洋楽 / 動画" autocomplete="off">
+                </label>
+                <label class="genre-field">
+                  <span>中身（単元・ジャンル）</span>
+                  <input id="bvDeckName" type="text" list="genreList" placeholder="例: 曲名・動画タイトル" autocomplete="off">
+                </label>
+              </div>
+            </div>
+            <label class="switch"><input type="checkbox" id="bvExcludeExisting" checked><span>すでに登録済みの単語を除外する</span></label>
+            <p class="hint" id="bvModeHint"></p>
+            <button type="button" class="btn btn-primary btn-block" id="bvGenerateBtn">単語リストを作成</button>
+          </div>
+
+          <div id="bvResultView" hidden>
+            <div class="bv-result-head">
+              <span class="hint" id="bvResultStatus">作成中…</span>
+              <div class="bv-result-tools">
+                <button type="button" class="link-btn" id="bvSelectAllBtn">すべて選択</button>
+                <button type="button" class="link-btn" id="bvDeselectAllBtn">解除</button>
+                <button type="button" class="link-btn" id="bvBackSetupBtn">設定に戻る</button>
+              </div>
+            </div>
+            <div class="bv-candidate-list" id="bvCandidateList"></div>
+            <div class="bv-footer">
+              <button type="button" class="btn btn-ghost grow" id="bvSaveBtn">選択した単語を登録</button>
+              <button type="button" class="btn btn-primary grow" id="bvSaveAndStudyBtn">登録してすぐ学習</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="aiExplainSheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2 id="aiExplainTitle">AI詳細解説</h2>
+          <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sheet-body" id="aiExplainBody"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/preset.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/dopa.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/persist.js"></script>
+</body>
+</html>

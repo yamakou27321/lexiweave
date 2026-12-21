@@ -1,0 +1,8 @@
+{
+  "appId": "app.vocabflow.android",
+  "appName": "VocabFlow",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f4f0e6"
+  }
+}

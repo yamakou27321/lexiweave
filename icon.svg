@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="VocabFlow">
+  <rect width="512" height="512" fill="#222823"/>
+  <path d="M132 140h62l62 172 62-172h62L270 392h-28z" fill="#f8f5ee"/>
+  <rect x="146" y="414" width="220" height="10" rx="5" fill="#1f6b57"/>
+</svg>
