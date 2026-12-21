@@ -1,0 +1,19 @@
+# Supabase無料枠の「1週間アクセスなしで一時停止」を防ぐ。3日に1回、軽いGETを送る。
+# 必要な Secrets: SUPABASE_URL, SUPABASE_ANON_KEY (どちらも公開前提の値。service_role は使わない)
+name: keep-alive
+on:
+  schedule:
+    - cron: '0 3 */3 * *'
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$URL" && test -n "$KEY" || { echo "Secrets missing"; exit 1; }
+          curl -fsS --max-time 30 "$URL/rest/v1/user_words?select=user_id&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY"
