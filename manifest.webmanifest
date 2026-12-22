@@ -1,6 +1,6 @@
 {
-  "name": "VocabFlow — 英単語カード",
-  "short_name": "VocabFlow",
+  "name": "LexiWeave — 英単語カード",
+  "short_name": "LexiWeave",
   "description": "1行メモするだけでカードになる、現場で使える英単語アプリ。",
   "lang": "ja",
   "start_url": "./index.html",

@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="description" content="1行メモするだけでカードになる、現場で使える英単語アプリ。">
-  <title>VocabFlow — 英単語カード</title>
+  <title>LexiWeave — 英単語カード</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -44,8 +44,8 @@
         <svg><use href="#i-back"/></svg>
       </button>
       <button id="brandHome" class="brand" aria-label="ホームへ">
-        <span class="brand-mark">V</span>
-        <span class="brand-name">Vocab<span>Flow</span></span>
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Lexi<span>Weave</span></span>
       </button>
       <button id="settingsBtn" class="icon-btn" aria-label="設定">
         <svg><use href="#i-gear"/></svg>
@@ -532,7 +532,14 @@
           <h2>設定</h2>
           <button class="icon-btn" data-close aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
         </div>
+        <div class="set-tabs" role="tablist">
+          <button type="button" class="set-tab is-active" role="tab" data-set-tab="study">学習</button>
+          <button type="button" class="set-tab" role="tab" data-set-tab="ai">AI</button>
+          <button type="button" class="set-tab" role="tab" data-set-tab="data">データ・同期</button>
+          <button type="button" class="set-tab" role="tab" data-set-tab="about">情報</button>
+        </div>
         <div class="sheet-body">
+          <div class="set-pane is-active" data-set-pane="study">
           <section class="form-block">
             <h3>モード</h3>
             <label class="field">学習モード
@@ -552,6 +559,16 @@
             <p class="hint">ドパガキ: 単語カードを右スワイプで「言える」、左スワイプで「まだ」。タップで答え。正解するとパチンコ風の演出（音・振動あり）。</p>
           </section>
 
+          <section class="form-block">
+            <h3>学習の表示</h3>
+            <label class="switch"><input type="checkbox" id="setAutoAudio"><span>カード表示時に音声を自動再生</span></label>
+            <label class="switch"><input type="checkbox" id="setShowIpa"><span>発音記号（IPA）を表示</span></label>
+            <label class="field">1回の学習枚数
+              <input id="setSessionSize" type="number" min="5" max="100" step="5">
+            </label>
+          </section>
+          </div>
+          <div class="set-pane" data-set-pane="ai">
           <section class="form-block">
             <h3>AI設定（Gemini / FreeLLMAPI）</h3>
             <p class="hint">単語の意味・例文・歌詞/字幕の和訳に使用します。キーはこの端末の中だけに保存されます。</p>
@@ -610,11 +627,6 @@
             </div>
             <label class="switch"><input type="checkbox" id="setAutoEnrich"><span>登録時に意味・例文・タグを自動補完</span></label>
             <label class="switch"><input type="checkbox" id="setAutoCategorize"><span>自動カテゴライズ（#タグ・教科を自動判定）</span></label>
-            <label class="switch"><input type="checkbox" id="setAutoAudio"><span>カード表示時に音声を自動再生</span></label>
-            <label class="switch"><input type="checkbox" id="setShowIpa"><span>発音記号（IPA）を表示</span></label>
-            <label class="field">1回の学習枚数
-              <input id="setSessionSize" type="number" min="5" max="100" step="5">
-            </label>
           </section>
 
           <section class="form-block">
@@ -635,6 +647,13 @@ accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #
             <button type="button" class="btn btn-ghost btn-sm btn-block" id="copyPromptBtn">プロンプトをコピー</button>
           </section>
 
+          </div>
+          <div class="set-pane" data-set-pane="data">
+          <section class="form-block">
+            <h3>クラウド同期</h3>
+            <p class="hint">ログインすると単語帳が自動でクラウドに保存され、別の端末にも引き継げます。</p>
+            <button type="button" class="btn btn-primary btn-sm btn-block" id="openSyncBtn">同期の設定を開く</button>
+          </section>
           <section class="form-block">
             <h3>データ</h3>
             <div class="btn-row">
@@ -650,11 +669,17 @@ accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #
             <button class="btn btn-danger btn-block btn-sm" id="resetBtn">すべてのデータを削除</button>
           </section>
 
-          <p class="hint">
+          </div>
+          <div class="set-pane" data-set-pane="about">
+          <section class="form-block">
+            <h3>LexiWeave</h3>
+            <p class="hint">
             外部データ: <b>Free Dictionary API</b>（キー不要・発音/音声/定義）と
             <b>Google Gemini</b>（和訳・現場例文・タグ・OCR）。
             DeepL APIはブラウザ直接アクセスがCORSで遮断されるため、本アプリではGeminiに統一しています。
           </p>
+          </section>
+          </div>
         </div>
       </div>
     </div>
@@ -931,5 +956,6 @@ accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #
   <script src="js/app.js"></script>
   <script src="js/config.js"></script>
   <script src="js/persist.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>

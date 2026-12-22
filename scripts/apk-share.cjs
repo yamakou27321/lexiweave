@@ -55,7 +55,7 @@ function page(isLocal) {
   return `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VocabFlow をダウンロード</title>
+<title>LexiWeave をダウンロード</title>
 <style>
 :root{--g:#1f6b57;--bg:#f4f0e6;--ink:#1b1f1c;--mut:#5d655f}
 *{box-sizing:border-box}
@@ -76,7 +76,7 @@ ol{text-align:left;color:var(--mut);font-size:14px;padding-left:1.3em;margin:22p
 .pc p{margin:6px 0;color:var(--mut);font-size:14px}
 </style></head><body><main class="card">
 <img class="icon" src="/icon-192.png" alt="">
-<h1>VocabFlow</h1>
+<h1>LexiWeave</h1>
 <p class="meta">${info ? 'バージョン ' + esc(info.version || '-') + '・' + esc(info.size) + '・' + esc(info.date) + ' 作成' : ''}</p>
 ${info ? `<a class="dl" href="/VocabFlow.apk" download="VocabFlow.apk">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>ダウンロード</a>
@@ -128,7 +128,7 @@ http.createServer((req, res) => {
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Not found');
 }).listen(PORT, '0.0.0.0', () => {
-  console.log('VocabFlow APK 配布中（終了するには Ctrl+C）');
+  console.log('LexiWeave APK 配布中（終了するには Ctrl+C）');
   console.log('PCで開く: http://localhost:' + PORT + '/');
   for (const ip of lanAddresses()) console.log('スマホで開く: http://' + ip + ':' + PORT + '/');
   if (process.argv.includes('--open') && process.platform === 'win32') {

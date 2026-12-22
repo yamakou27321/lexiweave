@@ -1,5 +1,5 @@
 /* ============================================================
-   VocabFlow - styles
+   LexiWeave - styles
    Paper and ink. A quiet, light interface for studying.
    ============================================================ */
 
@@ -2133,3 +2133,26 @@ body.is-dopa .dopa-style .seg-btn.is-active { background: var(--accent); color: 
 .short-lookup input { flex: 1; min-width: 0; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font-size: 16px; }
 .short-lookup .ctrl-chip { background: #fff; color: #141815; border-color: transparent; }
 .short-en .tap-word:hover, .short-en .tap-word:active, .short-en .tap-word:focus { background: #ffd166; color: #141815; }
+
+/* ---------- 設定画面: タブ ---------- */
+.set-tabs { display: flex; gap: 4px; margin: 0 18px 6px; padding: 4px; background: var(--surface-2); border-radius: 12px; flex: 0 0 auto; overflow-x: auto; scrollbar-width: none; }
+.set-tabs::-webkit-scrollbar { display: none; }
+.set-tab { flex: 1 0 auto; padding: 8px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; }
+.set-tab:hover { color: var(--text); }
+.set-tab.is-active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(34, 40, 35, .14); }
+.set-pane { display: none; }
+.set-pane.is-active { display: block; animation: paneIn .3s cubic-bezier(.2, .8, .2, 1); }
+.set-pane .form-block { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px 14px 12px; margin-bottom: 12px; }
+.set-pane.is-active .form-block { animation: rise .38s cubic-bezier(.2, .8, .2, 1) both; }
+.set-pane.is-active .form-block:nth-child(2) { animation-delay: .05s; }
+.set-pane.is-active .form-block:nth-child(3) { animation-delay: .1s; }
+.set-pane .form-block h3 { font-size: 14px; margin-bottom: 8px; }
+@keyframes paneIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 画面切り替え: 進む=右から / 戻る=左から ---------- */
+body[data-nav-dir="fwd"] .screen.is-active { animation: screenInFwd .34s cubic-bezier(.2, .8, .2, 1); }
+body[data-nav-dir="back"] .screen.is-active { animation: screenInBack .34s cubic-bezier(.2, .8, .2, 1); }
+@keyframes screenInFwd { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+@keyframes screenInBack { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+.sheet-card { transition: transform .34s cubic-bezier(.2, .9, .3, 1.05); }

@@ -6,7 +6,7 @@
 --  2. 同じ画面で Email を有効のまま、「Confirm email」は ON（メール紐付けの確認に必要）
 --  3. Authentication → URL Configuration → Site URL に公開URL、
 --     Redirect URLs にも同じ公開URLを追加
---     例: https://yamakou27321.github.io/vocabflow/
+--     例: https://yamakou27321.github.io/lexiweave/
 --  4. Project Settings → API から Project URL と anon public key を js/config.js へ
 --     （service_role キーは絶対に使わない・貼らない）
 -- ============================================================

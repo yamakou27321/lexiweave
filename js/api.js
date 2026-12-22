@@ -1070,7 +1070,7 @@
     if (!q) return Promise.resolve([]);
     var url = LRCLIB_URL + '?q=' + encodeURIComponent(q);
     return bridgeFetchText(url, {
-      headers: { 'Lrclib-Client': 'VocabFlow/0.2.0' },
+      headers: { 'Lrclib-Client': 'LexiWeave/0.2.0' },
       timeoutMs: timeoutMs || 15000
     }).then(function (res) {
       var data = null;

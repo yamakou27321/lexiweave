@@ -517,7 +517,7 @@
     delete safeSettings.geminiKey;
     delete safeSettings.freeLlmKey;
     return {
-      app: 'VocabFlow',
+      app: 'LexiWeave',
       version: 1,
       exportedAt: new Date().toISOString(),
       cards: state.cards,

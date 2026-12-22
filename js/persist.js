@@ -13,7 +13,11 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
   var cfg = window.SYNC_CONFIG || {};
-  if (!cfg.url || !cfg.anonKey) return; // 未設定ならローカル保存のみで動く
+  var openBtn = document.getElementById('openSyncBtn');
+  if (!cfg.url || !cfg.anonKey) { // 未設定ならローカル保存のみで動く
+    if (openBtn) { openBtn.disabled = true; openBtn.textContent = '同期は未設定です'; }
+    return;
+  }
 
   var s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
@@ -76,6 +80,7 @@
     dlg.style.cssText = 'max-width:380px;width:90%;border-radius:12px;padding:16px;line-height:1.5';
     document.body.appendChild(dlg);
     btn.onclick = function () { render(); dlg.showModal(); };
+    if (openBtn) openBtn.onclick = function () { var sh = document.getElementById('settingsSheet'); var cl = sh && sh.querySelector('[data-close]'); if (cl) cl.click(); btn.onclick(); };
 
     function el(tag, text, props) { var e = document.createElement(tag); if (text) e.textContent = text; return Object.assign(e, props || {}); }
     function say(t) { msg = t; render(); }

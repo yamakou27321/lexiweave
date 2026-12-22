@@ -187,7 +187,7 @@ http.createServer((req, res) => {
   });
   fs.createReadStream(filePath).pipe(res);
 }).listen(PORT, () => {
-  console.log(`VocabFlow: http://localhost:${PORT}`);
+  console.log(`LexiWeave: http://localhost:${PORT}`);
 }).on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.error(`ポート ${PORT} は使用中です。別のポートで起動してください: node scripts/serve.cjs --port 4180`);

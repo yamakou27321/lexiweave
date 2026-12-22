@@ -725,6 +725,8 @@
   }
 
   function go(name) {
+    var navOrder = { home: 0, editor: 1, study: 2 };
+    document.body.setAttribute('data-nav-dir', (navOrder[name] || 0) >= (navOrder[current] || 0) ? 'fwd' : 'back');
     current = name;
     if (name !== 'study' && video.view === 'shorts') showVideoList(); // 裏で再生し続けない
     if (name !== 'study') Dopa.clear();
@@ -4261,7 +4263,7 @@
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'vocabflow-' + Core.todayKey() + '.json';
+    a.download = 'lexiweave-' + Core.todayKey() + '.json';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
