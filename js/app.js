@@ -3945,9 +3945,21 @@
   }
 
   function syncProviderFields() {
-    var provider = (setAiProvider && setAiProvider.value) || cfg().aiProvider || 'auto';
-    if (geminiFields) geminiFields.hidden = provider !== 'gemini';
-    if (freeLlmFields) freeLlmFields.hidden = provider !== 'freellmapi';
+    var own = $('#setAiMode').value === 'own';
+    var p = setAiProvider.value || 'gemini';
+    $('#providerRow').hidden = !own;
+    if (geminiFields) geminiFields.hidden = !own || p !== 'gemini';
+    $('#ownFields').hidden = !own || p === 'gemini';
+    $('#testStatus').textContent = '';
+    if (!own || p === 'gemini') return;
+    var c = window.AIClient.getOwn(p);
+    var def = window.AIClient.PROVIDERS[p].model;
+    $('#ownBaseRow').hidden = p !== 'custom';
+    $('#setOwnBase').value = c.baseUrl;
+    $('#setOwnKey').value = c.key;
+    $('#setOwnModel').value = c.model || def;
+    $('#setOwnModel').placeholder = def || 'llama-3.3-70b-versatile など';
+    $('#ownModelList').innerHTML = def ? '<option value="' + def + '"></option>' : '';
   }
 
   /* ---------------- shorts（縦スワイプ） ---------------- */
@@ -4153,7 +4165,9 @@
   }
 
   function fillSettings() {
-    if (setAiProvider) setAiProvider.value = cfg().aiProvider || 'auto';
+    var savedAi = cfg().aiProvider || 'auto';
+    $('#setAiMode').value = savedAi === 'auto' ? 'auto' : 'own';
+    setAiProvider.value = savedAi === 'auto' ? 'gemini' : savedAi;
     setKey.value = cfg().geminiKey || '';
     setModel.value = API.normalizeModel(cfg().geminiModel || API.DEFAULT_MODEL);
     if (setFreeLlmUrl) setFreeLlmUrl.value = cfg().freeLlmBaseUrl || API.DEFAULT_FREELM_URL;
@@ -4181,10 +4195,9 @@
     if (editorAutoCat) editorAutoCat.checked = autoCat;
     var model = API.normalizeModel(setModel.value);
     setModel.value = model;
-    var provider = setAiProvider ? setAiProvider.value : (cfg().aiProvider || 'auto');
-    syncProviderFields();
+    var provider = $('#setAiMode').value === 'own' ? setAiProvider.value : 'auto';
     Store.setSettings({
-      aiProvider: provider === 'gemini' ? 'gemini' : 'auto',
+      aiProvider: provider,
       geminiKey: setKey.value.trim(),
       geminiModel: model,
       freeLlmBaseUrl: setFreeLlmUrl ? (setFreeLlmUrl.value.trim() || API.DEFAULT_FREELM_URL) : cfg().freeLlmBaseUrl,
@@ -4209,16 +4222,17 @@
   function handleTestKey() {
     readSettings();
     if (!hasAI()) {
-      toast(cfg().aiProvider === 'auto' ? 'AIは未設定です（AI_SETUP.md を参照）' : 'APIキーを入力してください', 'error');
+      $('#testStatus').textContent = cfg().aiProvider === 'auto' ? 'おまかせAIは準備中です。' : 'APIキー（カスタムは Base URL とモデル名）を入力してください。';
       return;
     }
     testKey.disabled = true;
     var prev = testKey.textContent;
     testKey.textContent = 'テスト中…';
+    $('#testStatus').textContent = '';
     API.testAI(cfg()).then(function (reply) {
-      toast('接続OK（' + reply + '）', 'good', 3000);
+      $('#testStatus').textContent = '✅ 接続OK（' + String(reply).slice(0, 40) + '）';
     }).catch(function (err) {
-      toast(err.message, 'error', 5000);
+      $('#testStatus').textContent = '❌ ' + err.message;
     }).then(function () {
       testKey.disabled = false;
       testKey.textContent = prev;
@@ -4740,7 +4754,7 @@
   function handleOcrRun() {
     if (!ocrPayload) return;
     ocrRun.disabled = true;
-    var useAI = hasAI() && cfg().aiProvider !== 'auto'; // 画像はプロキシ非対応
+    var useAI = hasAI() && cfg().aiProvider === 'gemini' && !window.AIClient.isLocalOnly(); // 画像は自分のGeminiキーのみ
     ocrStatus.textContent = useAI
       ? 'AIが画像を読み取り中…（10〜30秒）'
       : 'OCRエンジンを準備中…（初回は読み込みに時間がかかります）';
@@ -6029,6 +6043,14 @@
           applyAiQuickPaste(el.value, false);
         }
       }, 20);
+    });
+  });
+  $('#setAiMode').addEventListener('change', function () { syncProviderFields(); readSettings(); });
+  [['#setOwnKey', 'key'], ['#setOwnModel', 'model'], ['#setOwnBase', 'baseUrl']].forEach(function (f) {
+    $(f[0]).addEventListener('input', function () {
+      var patch = {};
+      patch[f[1]] = this.value.trim();
+      window.AIClient.setOwn(setAiProvider.value, patch);
     });
   });
   if (setAiProvider) {

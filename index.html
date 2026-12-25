@@ -573,16 +573,25 @@
           <section class="form-block">
             <h3>AI設定</h3>
             <p class="hint">単語の意味・例文・歌詞/字幕の和訳に使用します。おまかせAIでは入力した文がGoogleのAIに送られます（個人情報は入れないでください）。自分のキーはこの端末内だけに保存します。</p>
-            <label class="field">AIプロバイダ
-              <select id="setAiProvider">
+            <label class="field">使うAI
+              <select id="setAiMode">
                 <option value="auto">おまかせAI（キー不要・推奨）</option>
-                <option value="gemini">自分のGemini APIキー</option>
-                </select>
+                <option value="own">自分のAPIキーを使う</option>
+              </select>
+            </label>
+            <label class="field" id="providerRow" hidden>プロバイダー
+              <select id="setAiProvider">
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic (Claude)</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="custom">カスタム（OpenAI互換API）</option>
+              </select>
             </label>
             <label class="switch"><input type="checkbox" id="setLocalAI"><span>ローカルAI（ブラウザ内）モード</span></label>
             <div id="geminiFields">
               <label class="field">Gemini APIキー
-                <input id="setKey" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+                <span class="key-row"><input id="setKey" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-ghost btn-sm" data-toggle-key="setKey">表示</button></span>
               </label>
               <div class="field-row">
                 <label class="field grow">モデル
@@ -596,8 +605,21 @@
                 </label>
               </div>
             </div>
+            <div id="ownFields" hidden>
+              <label class="field" id="ownBaseRow">Base URL
+                <input id="setOwnBase" type="url" placeholder="https://api.groq.com/openai/v1" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">APIキー
+                <span class="key-row"><input id="setOwnKey" type="password" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-ghost btn-sm" data-toggle-key="setOwnKey">表示</button></span>
+              </label>
+              <label class="field">モデル
+                <input id="setOwnModel" list="ownModelList" autocomplete="off" spellcheck="false">
+                <datalist id="ownModelList"></datalist>
+              </label>
+            </div>
             <div style="margin-bottom:10px">
               <button class="btn btn-ghost btn-sm btn-block" id="testKey">接続テスト</button>
+              <p class="hint" id="testStatus" role="status"></p>
             </div>
             <label class="switch"><input type="checkbox" id="setAutoEnrich"><span>登録時に意味・例文・タグを自動補完</span></label>
             <label class="switch"><input type="checkbox" id="setAutoCategorize"><span>自動カテゴライズ（#タグ・教科を自動判定）</span></label>

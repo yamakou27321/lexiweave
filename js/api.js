@@ -256,7 +256,9 @@
   }
 
   function callGemini(settings, payload, timeoutMs) {
-    if (settings && settings.aiProvider === 'auto') return global.AIClient.asGemini(payload, timeoutMs);
+    // Gemini(自分のキー)以外と、ローカルAIモードは ai-client.js へ
+    var p = settings && settings.aiProvider;
+    if (global.AIClient && p && (p !== 'gemini' || global.AIClient.isLocalOnly())) return global.AIClient.asGemini(payload, timeoutMs, p);
     var key;
     try { key = requireKey(settings); } catch (e) { return Promise.reject(e); }
     var model = normalizeModel(settings && settings.geminiModel);
@@ -298,7 +300,12 @@
 
   function hasAIConfig(settings) {
     if (!settings) return false;
-    if (settings.aiProvider === 'auto') return !!(global.AIClient && global.AIClient.isReady());
+    var p = settings.aiProvider;
+    if (global.AIClient) {
+      if (global.AIClient.isLocalOnly()) return true;
+      if (p === 'auto') return global.AIClient.isReady();
+      if (p && p !== 'gemini' && p !== 'freellmapi') return global.AIClient.isConfigured(p);
+    }
     if (settings.aiProvider === 'freellmapi') {
       return !!String(settings.freeLlmBaseUrl || '').trim();
     }

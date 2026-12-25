@@ -93,7 +93,7 @@
         : [];
       out.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
       // キー未登録・旧FreeLLMAPIの人は「おまかせAI」へ
-      if (out.settings.aiProvider === 'freellmapi' || !out.settings.geminiKey) out.settings.aiProvider = 'auto';
+      if (out.settings.aiProvider === 'freellmapi' || (out.settings.aiProvider === 'gemini' && !out.settings.geminiKey)) out.settings.aiProvider = 'auto';
       // 旧スコアは100万点単位で桁が大きすぎたので1/10000に換算
       if (out.settings.dopaScore) out.settings.dopaPoints = Math.round(out.settings.dopaScore / 10000);
       delete out.settings.dopaScore;
@@ -585,7 +585,7 @@
     var fresh = blank();
     Object.keys(state).forEach(function (k) { delete state[k]; });
     Object.assign(state, fresh);
-    try { localStorage.removeItem(KEY); } catch (err) { /* noop */ }
+    try { localStorage.removeItem('lexiweave.ai'); localStorage.removeItem(KEY); } catch (err) { /* noop */ }
     saveNow();
   }
 

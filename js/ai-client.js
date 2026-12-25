@@ -86,7 +86,8 @@
   }
 
   function withJsonHint(o) {
-    return (o.system || '') + (o.json ? '\n出力は有効なJSONのみ。説明やコードブロックは書かない。' : '');
+    return (o.system || '') + (o.json ? '\n出力は有効なJSONのみ。説明やコードブロックは書かない。' +
+      (o.schema ? '次のスキーマに従う: ' + JSON.stringify(o.schema) : '') : '');
   }
 
   function callBuiltin(prompt, o, reason) {
@@ -154,10 +155,133 @@
     return run;
   }
 
+  /* ---------- 自分のAPIキー ---------- */
+  // キーは localStorage だけ(Gemini は従来どおり Store の設定、他は PREF_KEY)。Worker・同期・エクスポートには含めない
+  var PROVIDERS = {
+    gemini: { label: 'Gemini', model: 'gemini-3.5-flash-lite', url: 'https://generativelanguage.googleapis.com/v1beta/models/' },
+    openai: { label: 'OpenAI', model: 'gpt-5.6-luna', url: 'https://api.openai.com/v1/chat/completions' },
+    anthropic: { label: 'Anthropic', model: 'claude-haiku-5-5', url: 'https://api.anthropic.com/v1/messages' },
+    openrouter: { label: 'OpenRouter', model: 'openrouter/auto', url: 'https://openrouter.ai/api/v1/chat/completions' },
+    custom: { label: 'カスタムAPI', model: '', url: '' }
+  };
+
+  function settings() { return (global.Store && global.Store.getState().settings) || {}; }
+  function getOwn(p) {
+    if (p === 'gemini') return { key: settings().geminiKey || '', model: settings().geminiModel || '' };
+    var all = prefs().own || {};
+    return Object.assign({ key: '', model: '', baseUrl: '' }, all[p]);
+  }
+  function setOwn(p, patch) {
+    var all = prefs().own || {};
+    all[p] = Object.assign({}, all[p], patch);
+    setPref('own', all);
+  }
+  function isConfigured(p) {
+    var c = getOwn(p);
+    if (p === 'custom') return !!(c.baseUrl && c.model); // Ollama などはキー不要
+    return !!(PROVIDERS[p] && c.key);
+  }
+
+  function customUrl(base) {
+    var u = String(base || '').trim().replace(/\/+$/, '');
+    // 平文でキーを送らない: http はこの端末内だけ
+    if (!/^https:\/\//i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(u)) {
+      throw new Error('Base URL は https:// で入力してください（http は localhost のみ）。');
+    }
+    return /\/chat\/completions$/i.test(u) ? u : u + '/chat/completions';
+  }
+
+  function buildRequest(p, conf, prompt, o) {
+    var def = PROVIDERS[p];
+    if (!def) throw new Error('不明なプロバイダーです。');
+    var key = String(conf.key || '').replace(/\s+/g, '');
+    var model = String(conf.model || def.model).trim();
+    if (!key && p !== 'custom') throw new Error(def.label + 'のAPIキーを入力してください。');
+    if (!model) throw new Error('モデル名を入力してください。');
+    var sys = withJsonHint(o);
+    var max = o.maxTokens || 4096;
+    var headers = { 'Content-Type': 'application/json' };
+    var url = def.url;
+    var body;
+    if (p === 'gemini') {
+      headers['x-goog-api-key'] = key;
+      url += encodeURIComponent(model.replace(/^models\//, '')) + ':generateContent';
+      body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: max } };
+      if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+    } else if (p === 'anthropic') {
+      headers['x-api-key'] = key;
+      headers['anthropic-version'] = '2023-06-01';
+      headers['anthropic-dangerous-direct-browser-access'] = 'true';
+      body = { model: model, max_tokens: max, messages: [{ role: 'user', content: prompt }] };
+      if (sys) body.system = sys;
+    } else {
+      if (p === 'custom') url = customUrl(conf.baseUrl);
+      if (key) headers.Authorization = 'Bearer ' + key;
+      body = { model: model, messages: (sys ? [{ role: 'system', content: sys }] : []).concat({ role: 'user', content: prompt }) };
+      body[p === 'openai' ? 'max_completion_tokens' : 'max_tokens'] = max;
+    }
+    return { url: url, headers: headers, body: body };
+  }
+
+  function readText(p, data) {
+    var parts;
+    if (p === 'gemini') {
+      parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+      parts = parts.filter(function (x) { return !x.thought; });
+    } else if (p === 'anthropic') {
+      parts = (data.content || []).filter(function (x) { return x.type === 'text'; });
+    } else {
+      var c = (((data.choices || [])[0] || {}).message || {}).content;
+      parts = Array.isArray(c) ? c : [{ text: c }];
+    }
+    return parts.map(function (x) { return x.text || ''; }).join('').trim();
+  }
+
+  function providerError(label, status, detail) {
+    var msg = status === 401 || status === 403 ? 'APIキーが正しくないか、権限がありません'
+      : status === 404 ? 'モデル名か Base URL が見つかりません'
+      : status === 429 ? '利用上限に達しました（残高・レートを確認）'
+      : status >= 500 ? 'サーバー側のエラーです'
+      : 'リクエストが拒否されました';
+    var e = new Error(label + ': ' + msg + '（HTTP ' + status + '）' + (detail ? ' ' + detail.slice(0, 160) : ''));
+    e.status = status;
+    return e;
+  }
+
+  function callOwn(p, prompt, o) {
+    var req, conf = getOwn(p);
+    if (o.key != null) conf.key = o.key;
+    if (o.model) conf.model = o.model;
+    try { req = buildRequest(p, conf, prompt, o); } catch (e) { return Promise.reject(e); }
+    var label = PROVIDERS[p].label;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, o.timeoutMs || 60000);
+    return global.fetch(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: ctl.signal })
+      .catch(function (e) {
+        throw new Error(label + (e && e.name === 'AbortError' ? ': タイムアウトしました。' : ': 接続できません（通信状態・URL・CORS設定を確認）。'));
+      })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) {
+            var d = String((data.error && (data.error.message || data.error)) || '');
+            if (conf.key) d = d.split(conf.key).join('***');
+            throw providerError(label, res.status, d);
+          }
+          var text = readText(p, data);
+          if (!text) throw new Error(label + ': 応答が空でした。');
+          status('🔑 ' + label);
+          return text;
+        });
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
   /* ---------- 公開インターフェース ---------- */
   function generateAIResponse(prompt, options) {
     var o = options || {};
     var reason = null;
+    var provider = o.provider || settings().aiProvider || 'auto';
+    if (!prefs().localOnly && provider !== 'auto') return callOwn(provider, prompt, o); // 自分のキー: エラーは隠さず表示
     if (prefs().localOnly) reason = 'ローカルAIモード';
     else if (!endpoint()) reason = 'クラウド未設定';
     else if (global.navigator && global.navigator.onLine === false) reason = 'オフライン';
@@ -174,10 +298,10 @@
   }
 
   /** api.js 向け: Gemini形式のpayloadを受けて、Gemini形式で返す */
-  function asGemini(payload, timeoutMs) {
+  function asGemini(payload, timeoutMs, provider) {
     var parts = (payload.contents || []).reduce(function (all, c) { return all.concat(c.parts || []); }, []);
     if (parts.some(function (p) { return p.inlineData; })) {
-      return Promise.reject(new Error('画像の読み取りは「自分のGemini APIキー」設定のときだけ使えます。'));
+      return Promise.reject(new Error('画像の読み取りは、自分のGemini APIキーを使う設定のときだけ使えます。'));
     }
     var cfg = payload.generationConfig || {};
     return generateAIResponse(parts.map(function (p) { return p.text || ''; }).join('\n'), {
@@ -186,7 +310,8 @@
       schema: cfg.responseSchema,
       temperature: cfg.temperature,
       maxTokens: cfg.maxOutputTokens,
-      timeoutMs: timeoutMs
+      timeoutMs: timeoutMs,
+      provider: provider
     }).then(function (text) { return { candidates: [{ content: { parts: [{ text: text }] } }] }; });
   }
 
@@ -200,6 +325,11 @@
     generateAIResponse: generateAIResponse,
     asGemini: asGemini,
     isReady: isReady,
+    PROVIDERS: PROVIDERS,
+    buildRequest: buildRequest,
+    getOwn: getOwn,
+    setOwn: setOwn,
+    isConfigured: isConfigured,
     isLocalOnly: function () { return !!prefs().localOnly; },
     setLocalOnly: function (on) { setPref('localOnly', !!on); }
   };

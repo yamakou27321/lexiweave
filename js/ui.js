@@ -43,4 +43,13 @@
   var saved = null;
   try { saved = localStorage.getItem(THEME_KEY); } catch (e) { /* noop */ }
   setTheme(saved || 'green');
+
+  [].forEach.call(document.querySelectorAll('[data-toggle-key]'), function (b) {
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      var input = document.getElementById(b.getAttribute('data-toggle-key'));
+      input.type = input.type === 'password' ? 'text' : 'password';
+      b.textContent = input.type === 'password' ? '表示' : '隠す';
+    });
+  });
 })();
