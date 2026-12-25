@@ -16,4 +16,4 @@ jobs:
         run: |
           test -n "$URL" && test -n "$KEY" || { echo "Secrets missing"; exit 1; }
           curl -fsS --max-time 30 "$URL/rest/v1/user_words?select=user_id&limit=1" \
-            -H "apikey: $KEY" -H "Authorization: Bearer $KEY"
+            -H "apikey: $KEY"

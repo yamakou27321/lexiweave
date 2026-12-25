@@ -19,6 +19,10 @@ create table if not exists public.user_words (
 
 alter table public.user_words enable row level security;
 
+-- 「新しいテーブルを自動でAPI公開」がOFFのプロジェクトでは権限付与が必要
+grant select, insert, update, delete on public.user_words to authenticated;
+grant select on public.user_words to anon;   -- keep-alive用。RLSにより行は返らない
+
 drop policy if exists own on public.user_words;
 create policy own on public.user_words
   for all to authenticated                  -- 匿名ログインのユーザーも authenticated ロール
