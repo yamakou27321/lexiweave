@@ -3,4 +3,4 @@
 window.SYNC_CONFIG = { url: '', anonKey: '' };
 
 // AI: AI_SETUP.md で作った Worker の URL(APIキーは書かない)
-window.AI_CONFIG = { endpoint: '' };
+window.AI_CONFIG = { endpoint: 'https://lexiweave-ai.1127yamakou.workers.dev' };
