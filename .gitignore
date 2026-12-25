@@ -9,3 +9,5 @@ www/
 .claude/
 *.cmd
 .impeccable/
+worker/.wrangler/
+.wrangler/
