@@ -4341,7 +4341,8 @@
   }
 
   function handleReset() {
-    if (!confirm('すべてのカード・設定・学習履歴を削除します。元に戻せません。よろしいですか？')) return;
+    if (!confirm('この端末のカード・設定・学習履歴をすべて削除します(ログアウトします。クラウドの単語帳は残ります)。よろしいですか？')) return;
+    if (window.CloudSync) window.CloudSync.onReset();
     Store.resetAll();
     if (study.active) endStudy(true);
     activity = [];

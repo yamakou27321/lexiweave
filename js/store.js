@@ -120,6 +120,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
       lastError = null;
+      if (global.onStoreSaved) global.onStoreSaved();
       return true;
     } catch (err) {
       lastError = err;

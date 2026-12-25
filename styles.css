@@ -2183,3 +2183,7 @@ body[data-nav-dir="back"] .screen.is-active { animation: screenInBack .34s cubic
 .key-row { display: flex; gap: 6px; }
 .key-row input { flex: 1; min-width: 0; }
 .key-row .btn { flex: 0 0 auto; }
+
+#syncBox { display: grid; gap: 10px; }
+#syncBox form { display: grid; gap: 10px; }
+#syncBox p { overflow-wrap: anywhere; }

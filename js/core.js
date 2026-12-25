@@ -363,6 +363,7 @@
     if (!term) return null;
     var c = createCard(raw, raw.createdAt || Date.now());
     c.id = raw.id || c.id;
+    c.updatedAt = raw.updatedAt || c.createdAt;
     if (['new', 'learning', 'known'].indexOf(raw.status) === -1) c.status = 'new';
     c.tags = unique(Array.isArray(raw.tags) ? raw.tags.map(String) : []);
     c.subject = String(raw.subject || '').trim();

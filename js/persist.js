@@ -1,160 +1,210 @@
 /* ============================================================
  * persist.js — 単語帳を消えにくくする + 任意のクラウド同期(Supabase)
- *  1) localStorage(既存 store.js) + storage.persist() の要求
- *  2) JSONバックアップ/復元は既存の「設定」画面の書き出し/読み込みを使う
- *  3) config.js に url/anonKey があれば同期。ログインは2方式:
- *       A) メールのリンク  B) 匿名ログイン(後からメール紐付けで引き継ぎ)
- *  同期するのは cards / history / tombs(削除記録)のみ。設定・APIキーは送らない。
- *  競合解決: カードの更新時刻(updatedAt||createdAt)が新しい方を採用。
- *  削除: 端末で消えた単語を検知して tombs[term]=時刻 を記録(論理削除)し、同期で他端末にも反映。
+ *  - localStorage(store.js) + storage.persist() の要求。JSONの書き出し/読み込みは設定画面
+ *  - 同期は Google か メール+パスワードでログインした時だけ。未ログインはこの端末内だけ
+ *  - 送るのは cards / history / tombs(削除記録)のみ。毎回「取得→統合→保存」の順で、
+ *    取得できない時は保存しない(クラウドを古い内容で上書きしないため)
  * ============================================================ */
 (function () {
   'use strict';
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
+  var box = document.getElementById('syncBox');
   var cfg = window.SYNC_CONFIG || {};
-  var openBtn = document.getElementById('openSyncBtn');
-  if (!cfg.url || !cfg.anonKey) { // 未設定ならローカル保存のみで動く
-    if (openBtn) { openBtn.disabled = true; openBtn.textContent = '同期は未設定です'; }
-    return;
-  }
+  if (!box) return;
+  if (!cfg.url || !cfg.anonKey) { box.textContent = '同期は未設定です(この端末内にだけ保存します)'; return; }
 
-  var s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-  s.onload = init;
-  document.head.appendChild(s);
-
-  var TOMB_KEY = 'vocabflow.sync.tomb', SEEN_KEY = 'vocabflow.sync.seen';
+  var C = window.SyncCore;
+  var TOMB = 'vocabflow.sync.tomb', SEEN = 'vocabflow.sync.seen', OWNER = 'vocabflow.sync.owner', AT = 'vocabflow.sync.at';
   function ls(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* noop */ } }
-  function key(c) { return String(c.term).trim().toLowerCase(); }
   function ts(c) { return c.updatedAt || c.createdAt || 0; }
+
+  var sb = null, user = null, google = false, mode = 'login', msg = '', status = '', busy = false, again = false, timer = null;
 
   // 前回から消えた単語 = 削除。時刻つきで記録。消した後に再登録(新しい時刻)なら記録を外す
   function track() {
-    var st = Store.getState(), tombs = ls(TOMB_KEY, {}), seen = ls(SEEN_KEY, {}), now = {};
-    st.cards.forEach(function (c) { now[key(c)] = 1; });
+    var cards = Store.getState().cards, tombs = ls(TOMB, {}), seen = ls(SEEN, {}), now = {};
+    cards.forEach(function (c) { now[C.key(c)] = 1; });
     Object.keys(seen).forEach(function (k) { if (!now[k]) tombs[k] = Date.now(); });
-    st.cards.forEach(function (c) { if (tombs[key(c)] && ts(c) > tombs[key(c)]) delete tombs[key(c)]; });
-    sv(TOMB_KEY, tombs); sv(SEEN_KEY, now);
+    cards.forEach(function (c) { if (tombs[C.key(c)] && ts(c) > tombs[C.key(c)]) delete tombs[C.key(c)]; });
+    sv(TOMB, tombs); sv(SEEN, now);
     return tombs;
   }
-  function markSeen() {
-    var now = {};
-    Store.getState().cards.forEach(function (c) { now[key(c)] = 1; });
-    sv(SEEN_KEY, now);
-  }
 
-  function merge(d) {
-    var st = Store.getState(), tombs = track(), changed = false;
-    var rt = d.tombs || {};
-    Object.keys(rt).forEach(function (k) { if (rt[k] > (tombs[k] || 0)) tombs[k] = rt[k]; });
-    var before = st.cards.length;
-    st.cards = st.cards.filter(function (c) { var t = tombs[key(c)]; return !(t && t > ts(c)); });
-    if (st.cards.length !== before) changed = true;
-    var by = new Map(st.cards.map(function (c) { return [key(c), c]; }));
-    (d.cards || []).map(AppCore.normalizeCard).filter(Boolean).forEach(function (c) {
-      var k = key(c), t = tombs[k];
-      if (t && t >= ts(c)) return;          // 削除済み
-      if (t) delete tombs[k];               // 削除後に作り直された
-      var l = by.get(k);
-      if (!l) { st.cards.push(c); changed = true; }
-      else if (ts(c) > ts(l)) { Object.assign(l, c); changed = true; }
-    });
-    Object.keys(d.history || {}).forEach(function (k) {
-      if (!(k in st.history)) { st.history[k] = d.history[k]; changed = true; }
-    });
-    sv(TOMB_KEY, tombs);
-    if (changed) { Store.saveNow(); markSeen(); location.reload(); }
-  }
-
-  function init() {
-    var sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-    var user = null, last = '', msg = '';
-    var back = location.origin + location.pathname;
-
-    var btn = document.createElement('button');
-    btn.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;padding:6px 10px;border-radius:16px;opacity:.85';
-    document.body.appendChild(btn);
-    var dlg = document.createElement('dialog');
-    dlg.style.cssText = 'max-width:380px;width:90%;border-radius:12px;padding:16px;line-height:1.5';
-    document.body.appendChild(dlg);
-    btn.onclick = function () { render(); dlg.showModal(); };
-    if (openBtn) openBtn.onclick = function () { var sh = document.getElementById('settingsSheet'); var cl = sh && sh.querySelector('[data-close]'); if (cl) cl.click(); btn.onclick(); };
-
-    function el(tag, text, props) { var e = document.createElement(tag); if (text) e.textContent = text; return Object.assign(e, props || {}); }
-    function say(t) { msg = t; render(); }
-
-    function render() {
-      btn.textContent = user ? '☁ 同期中' : '☁ 同期';
-      var kids = [el('h3', 'クラウド同期')];
-      var email = el('input', '', { type: 'email', placeholder: 'メールアドレス' });
-      email.style.cssText = 'width:100%;box-sizing:border-box;margin:4px 0';
-      if (!user) {
-        kids.push(el('b', 'A) メールでログイン'),
-          el('p', 'ログイン用リンクをメールで送ります。別端末でも同じメールでログインすれば単語帳が引き継げます。'),
-          email,
-          el('button', 'ログインリンクを送る', { onclick: async function () {
-            if (!email.value) return;
-            var r = await sb.auth.signInWithOtp({ email: email.value, options: { emailRedirectTo: back } });
-            say(r.error ? 'エラー: ' + r.error.message : 'メールのリンクを開いてください');
-          } }),
-          el('hr'),
-          el('b', 'B) メアドなしで今すぐ同期'),
-          el('p', 'ボタン1つで同期を開始します。あとからメールを紐付けると別端末へ引き継げます（紐付け前にブラウザのデータを消すと復元できません）。'),
-          el('button', '匿名で同期を始める', { onclick: async function () {
-            var r = await sb.auth.signInAnonymously();
-            say(r.error ? 'エラー: ' + r.error.message : '同期を開始しました');
-          } }));
-      } else {
-        var anon = user.is_anonymous;
-        kids.push(el('p', anon ? '匿名で同期中（メール未紐付け）' : 'ログイン中: ' + user.email));
-        if (anon) {
-          kids.push(el('b', 'メールを紐付ける（引き継ぎ・復元用）'),
-            el('p', '確認メールのリンクを開くと、同じデータのままメールでログインできるようになります。'),
-            email,
-            el('button', 'メールを紐付ける', { onclick: async function () {
-              if (!email.value) return;
-              var r = await sb.auth.updateUser({ email: email.value }, { emailRedirectTo: back });
-              say(r.error ? 'エラー: ' + r.error.message : '確認メールを送りました。リンクを開くと完了します');
-            } }));
-        }
-        kids.push(el('hr'),
-          el('button', '今すぐ同期', { onclick: function () { sync(); } }),
-          el('button', 'ログアウト', { onclick: async function () {
-            if (anon && !confirm('匿名のままログアウトすると、クラウドのデータに二度とアクセスできません。続けますか？')) return;
-            await sb.auth.signOut(); say('ログアウトしました');
-          } }));
+  // クラウドを読んで統合し、誰も先に書き換えていなければ保存する。端末側が変わったら true
+  async function syncOnce() {
+    var changed = false;
+    for (var i = 0; i < 3; i++) {
+      var r = await sb.from('user_words').select('data,updated_at').eq('user_id', user.id).maybeSingle();
+      if (r.error) throw r.error;
+      var st = Store.getState();
+      var m = C.merge({ cards: st.cards, history: st.history, tombs: track() }, (r.data && r.data.data) || {}, AppCore.normalizeCard);
+      if (m.changed) {
+        st.cards = m.cards; st.history = m.history; changed = true;
+        if (!Store.saveNow()) throw Store.getLastError();
       }
-      kids.push(el('p', msg, { style: 'color:#888;font-size:.9em' }), el('button', '閉じる', { onclick: function () { dlg.close(); } }));
-      dlg.replaceChildren.apply(dlg, kids);
+      sv(TOMB, m.tombs); track();
+      var row = { user_id: user.id, data: C.payload(m), updated_at: new Date().toISOString() };
+      var w = r.data
+        ? await sb.from('user_words').update(row).eq('user_id', user.id).eq('updated_at', r.data.updated_at).select('user_id')
+        : await sb.from('user_words').insert(row).select('user_id');
+      if (w.error && w.error.code !== '23505') throw w.error;
+      if (!w.error && w.data.length) return changed;
     }
+    throw new Error('別の端末と同時に保存されました。もう一度お試しください');
+  }
 
-    async function pull() {
-      var r = await sb.from('user_words').select('data').maybeSingle();
-      if (r.error) { msg = '取得エラー: ' + r.error.message; return; }
-      if (r.data) merge(r.data.data || {});
+  async function sync() {
+    if (!user) return;
+    if (busy) { again = true; return; }
+    if (!navigator.onLine) { status = 'オフライン'; render(); return; }
+    busy = true; status = '同期中'; msg = ''; render();
+    var changed = false;
+    try {
+      changed = await syncOnce();
+      status = '同期済み'; sv(AT, Date.now());
+    } catch (e) {
+      status = 'エラー'; msg = C.errorMessage(e);
     }
-    async function push() {
-      if (!user) return;
-      var tombs = track(), st = Store.getState();
-      var payload = { cards: st.cards, history: st.history, tombs: tombs };
-      var j = JSON.stringify(payload);
-      if (j === last) return;
-      var r = await sb.from('user_words').upsert({ user_id: user.id, data: payload, updated_at: new Date().toISOString() });
-      if (r.error) msg = '保存エラー: ' + r.error.message;
-      else { last = j; msg = '最終同期: ' + new Date().toLocaleTimeString(); }
-    }
-    async function sync() { await pull(); await push(); render(); }
+    busy = false;
+    if (changed) { location.reload(); return; }   // 画面を取り込んだ内容で作り直す
+    render();
+    if (again) { again = false; schedule(); }
+  }
+  function schedule() { if (user) { clearTimeout(timer); timer = setTimeout(sync, 3000); } }
 
-    setInterval(push, 30000);
-    addEventListener('visibilitychange', function () { if (document.hidden) push(); });
-    // コールバック内でSupabase呼び出しをawaitするとデッドロックし得るので setTimeout で外す
-    sb.auth.onAuthStateChange(function (_e, sess) {
-      user = sess && sess.user ? sess.user : null;
-      render();
-      if (user) setTimeout(sync, 0);
-    });
+  function forget() { [TOMB, SEEN, OWNER, AT].forEach(function (k) { localStorage.removeItem(k); }); }
+
+  function onUser(u) {
+    if (u && u.is_anonymous) { sb.auth.signOut({ scope: 'local' }); return; } // 旧・匿名同期は終了(端末のデータは残る)
+    var same = (u && u.id) === (user && user.id);
+    user = u || null;
+    if (!user) { status = ''; render(); return; }
+    var owner = ls(OWNER, null);
+    if (owner && owner !== user.id) {
+      if (Store.getState().cards.length && !confirm('この端末の単語帳は、前に別のアカウントで使ったものです。\nこのアカウントにも統合しますか？(キャンセルするとログインをやめます。単語帳は消えません)')) {
+        user = null; sb.auth.signOut({ scope: 'local' }); return;
+      }
+      localStorage.removeItem(TOMB); localStorage.removeItem(SEEN); // 前のアカウントの削除記録は持ち込まない
+    }
+    sv(OWNER, user.id);
+    render();
+    if (!same) sync();
+  }
+
+  function el(tag, props, kids) {
+    var e = Object.assign(document.createElement(tag), props || {});
+    (kids || []).forEach(function (k) { e.append(k); });
+    return e;
+  }
+  function button(text, cls, onclick) {
+    return el('button', { type: 'button', textContent: text, className: 'btn btn-sm btn-block ' + cls, onclick: onclick });
+  }
+
+  // 入力欄は作り直さない(状態が変わるたびに入力が消えないように)
+  var email = el('input', { type: 'email', autocomplete: 'email', id: 'syncEmail' });
+  var pass = el('input', { type: 'password', autocomplete: 'current-password', id: 'syncPass' });
+  var pass2 = el('input', { type: 'password', autocomplete: 'new-password', id: 'syncPass2' });
+  var peek = button('表示', 'btn-ghost', function () {
+    var show = pass.type === 'password';
+    pass.type = pass2.type = show ? 'text' : 'password';
+    peek.textContent = show ? '隠す' : '表示';
+  });
+  peek.classList.remove('btn-block');
+
+  async function submit(e) {
+    e.preventDefault();
+    var bad = C.validate(mode, email.value.trim(), pass.value, pass2.value);
+    if (bad) { msg = bad; render(); return; }
+    msg = '送信中…'; render();
+    try {
+      var cred = { email: email.value.trim(), password: pass.value };
+      var r = mode === 'signup' ? await sb.auth.signUp(cred) : await sb.auth.signInWithPassword(cred);
+      if (r.error) throw r.error;
+      msg = r.data.session ? '' : '登録できませんでした。サーバーの設定を確認してください';
+      if (r.data.session) { pass.value = pass2.value = ''; }
+    } catch (err) { msg = C.errorMessage(err); }
     render();
   }
+
+  function render() {
+    var kids = [];
+    if (!user) {
+      kids.push(el('p', { className: 'hint', textContent: 'ログインすると、別の端末からも同じ単語帳を使えます。' }));
+      var g = button(google ? 'Googleでログイン' : 'Googleでログイン(準備中)', 'btn-primary', async function () {
+        var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: C.redirectUrl(location) } });
+        if (r.error) { msg = C.errorMessage(r.error); render(); }
+      });
+      g.disabled = !google;
+      var tab = function (name, label) {
+        var b = button(label, mode === name ? 'btn-primary' : 'btn-ghost', function () { mode = name; msg = ''; render(); });
+        b.setAttribute('aria-pressed', String(mode === name));
+        return b;
+      };
+      var form = el('form', { noValidate: true, onsubmit: submit }, [
+        el('label', { className: 'field' }, ['メールアドレス', email]),
+        el('label', { className: 'field' }, ['パスワード(6文字以上)', el('div', { className: 'key-row' }, [pass, peek])])
+      ]);
+      if (mode === 'signup') form.append(el('label', { className: 'field' }, ['パスワード(確認)', pass2]));
+      var send = button(mode === 'signup' ? '新規登録' : 'ログイン', 'btn-primary'); send.type = 'submit';
+      form.append(send);
+      kids.push(g,
+        el('div', { className: 'btn-row' }, [tab('login', 'メールでログイン'), tab('signup', '新規登録')]),
+        form,
+        el('p', { className: 'hint', textContent: '※確認メール・パスワード再発行はありません。忘れにくいパスワードを使うか、Googleログインをおすすめします。' }));
+    } else {
+      var at = ls(AT, 0);
+      var how = user.app_metadata && user.app_metadata.provider === 'google' ? 'Google' : 'メール';
+      var now = button('今すぐ同期', 'btn-primary', sync); now.disabled = busy;
+      kids.push(
+        el('p', { textContent: how + 'でログイン中: ' + user.email }),
+        el('p', { className: 'hint', textContent: '状態: ' + (status || '待機中') + ' / 最終同期: ' + (at ? new Date(at).toLocaleString() : 'まだ') }),
+        now,
+        button('ログアウト', 'btn-ghost', async function () {
+          if (!confirm('ログアウトします。この端末の単語帳は消さずに残します。続けますか？')) return;
+          await sync();
+          if (status !== '同期済み' && !confirm('まだクラウドに保存できていない変更があるかもしれません。それでもログアウトしますか？')) return;
+          await sb.auth.signOut({ scope: 'local' });
+          msg = 'ログアウトしました';
+          render();
+        }));
+    }
+    var p = el('p', { className: 'hint', textContent: msg });
+    p.setAttribute('role', 'status');
+    kids.push(p);
+    box.replaceChildren.apply(box, kids);
+  }
+
+  // 全削除は「この端末だけ」。ログアウトするのでクラウドの単語帳は残る
+  window.CloudSync = {
+    onReset: function () { user = null; clearTimeout(timer); forget(); if (sb) sb.auth.signOut({ scope: 'local' }); }
+  };
+
+  async function init() {
+    var url = new URL(location.href);
+    var authError = url.searchParams.get('error_description');
+    sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { flowType: 'pkce' } });
+    // コールバック内でSupabase呼び出しをawaitするとデッドロックし得るので setTimeout で外す
+    sb.auth.onAuthStateChange(function (_e, sess) { setTimeout(function () { onUser(sess && sess.user); }, 0); });
+    await sb.auth.getSession();   // ?code= の交換が終わるのを待ってから消す
+    var clean = C.cleanAuthUrl(location.href);
+    if (clean !== location.href) history.replaceState(null, '', clean);
+    if (authError) msg = 'ログインできませんでした: ' + authError;
+    render();
+    fetch(cfg.url + '/auth/v1/settings', { headers: { apikey: cfg.anonKey } })
+      .then(function (r) { return r.json(); })
+      .then(function (s) { google = !!(s.external && s.external.google); render(); })
+      .catch(function () { /* オフライン */ });
+    window.onStoreSaved = schedule;
+    addEventListener('visibilitychange', sync);
+    addEventListener('online', sync);
+  }
+
+  box.textContent = '読み込み中…';
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  s.onload = init;
+  s.onerror = function () { box.textContent = 'ネットワークに接続できないため、同期は使えません(単語帳はこの端末で使えます)'; };
+  document.head.appendChild(s);
 })();

@@ -2,10 +2,10 @@
 -- Supabase セットアップ（SQL Editor に貼って1回実行。再実行しても安全）
 --
 -- 管理画面での設定（SQLの前後に手動で）:
---  1. Authentication → Sign In / Providers → 「Allow anonymous sign-ins」を ON（匿名ログイン用）
---  2. 同じ画面で Email を有効のまま、「Confirm email」は ON（メール紐付けの確認に必要）
---  3. Authentication → URL Configuration → Site URL に公開URL、
---     Redirect URLs にも同じ公開URLを追加
+--  1. Authentication → Sign In / Providers → Email は有効、「Confirm email」は OFF(SMTPを使わない)
+--  2. 同じ画面で Google を有効にし、Client ID / Secret を貼る(Secret はここ以外に書かない)
+--     「Allow anonymous sign-ins」は OFF
+--  3. Authentication → URL Configuration → Site URL と Redirect URLs に公開URL
 --     例: https://yamakou27321.github.io/lexiweave/
 --  4. Project Settings → API から Project URL と anon public key を js/config.js へ
 --     （service_role キーは絶対に使わない・貼らない）
@@ -25,7 +25,7 @@ grant select on public.user_words to anon;   -- keep-alive用。RLSにより行�
 
 drop policy if exists own on public.user_words;
 create policy own on public.user_words
-  for all to authenticated                  -- 匿名ログインのユーザーも authenticated ロール
+  for all to authenticated                  -- Google・メールのユーザーは authenticated ロール
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 -- anon ロール(未ログイン)にはポリシーが無いので何も読み書きできない

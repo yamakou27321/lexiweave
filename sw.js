@@ -1,7 +1,7 @@
 /* ============================================================
  * sw.js — アプリ本体だけをキャッシュ（API応答はキャッシュしない）
  * ============================================================ */
-const CACHE = 'lexiweave-shell-v34';
+const CACHE = 'lexiweave-shell-v35';
 const SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const SHELL = [
   './js/dopa.js',
   './js/app.js',
   './js/config.js',
+  './js/sync-core.js',
   './js/persist.js',
   './js/ai-client.js',
   './js/ui.js',
