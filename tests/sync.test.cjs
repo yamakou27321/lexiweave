@@ -50,5 +50,6 @@ test('入力チェックとエラー表示', () => {
 test('戻り先URLと認証パラメータの除去', () => {
   const at = (pathname) => S.redirectUrl({ origin: 'https://u.github.io', pathname });
   for (const p of ['/lexiweave/', '/lexiweave', '/lexiweave/index.html']) assert.equal(at(p), 'https://u.github.io/lexiweave/');
+  assert.equal(S.redirectUrl({ origin: 'https://lexiweave-app.pages.dev', pathname: '/' }), 'https://lexiweave-app.pages.dev/');
   assert.equal(S.cleanAuthUrl('https://u.github.io/lexiweave/?code=abc&v=1'), 'https://u.github.io/lexiweave/?v=1');
 });

@@ -5,6 +5,7 @@ node_modules/
 Thumbs.db
 android/
 www/
+dist/
 *.apk
 .claude/
 *.cmd

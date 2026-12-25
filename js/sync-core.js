@@ -50,7 +50,7 @@
     return 'エラー: ' + ((err && err.message) || err);
   }
 
-  /** GitHub Pages のサブパスに戻す(末尾スラッシュつき) */
+  /** 今いるフォルダに戻す(末尾スラッシュつき) */
   function redirectUrl(loc) { return loc.origin + loc.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/'); }
 
   /** 認証で付いた ?code= などを消したURL */

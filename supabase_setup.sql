@@ -6,7 +6,7 @@
 --  2. 同じ画面で Google を有効にし、Client ID / Secret を貼る(Secret はここ以外に書かない)
 --     「Allow anonymous sign-ins」は OFF
 --  3. Authentication → URL Configuration → Site URL と Redirect URLs に公開URL
---     例: https://yamakou27321.github.io/lexiweave/
+--     例: https://lexiweave-app.pages.dev/
 --  4. Project Settings → API から Project URL と anon public key を js/config.js へ
 --     （service_role キーは絶対に使わない・貼らない）
 -- ============================================================

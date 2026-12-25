@@ -1,7 +1,9 @@
-# 公開と更新（GitHub Pages）
-1. GitHub で新規リポジトリ(public)を作る → このフォルダを push
-2. Settings → Pages → Branch: main / (root) → 公開URLが出る
-3. 更新: `git add . && git commit -m "メモ" && git push`（数分で反映）
+# 公開と更新（Cloudflare Pages: https://lexiweave-app.pages.dev ）
+1. コードを直したら `npm test`
+2. `npm run deploy`（公開ファイルだけを dist/ に集めて公開）
+3. `git add . && git commit -m "メモ" && git push`
+
+※ `wrangler pages deploy .` のようにフォルダ直下を出さないこと
 
 # 同期を有効にする（任意）
 1. Supabase で無料プロジェクト作成 → SQL Editor で `supabase_setup.sql`（先頭の手順も参照） を実行

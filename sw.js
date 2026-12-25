@@ -1,11 +1,9 @@
 /* ============================================================
  * sw.js — アプリ本体だけをキャッシュ（API応答はキャッシュしない）
  * ============================================================ */
-const CACHE = 'lexiweave-shell-v38';
+const CACHE = 'lexiweave-shell-v39';
 const SHELL = [
   './',
-  './index.html',
-  './yt-player.html',
   './styles.css',
   './js/core.js',
   './js/preset.js',
@@ -49,7 +47,7 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('./index.html'))
+      fetch(req).catch(() => caches.match('./'))
     );
     return;
   }

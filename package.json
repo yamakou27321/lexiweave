@@ -5,9 +5,10 @@
   "description": "1行メモでカードになる英単語アプリ（ビルド不要PWA）",
   "scripts": {
     "start": "node scripts/serve.cjs",
-    "test": "node --test tests/core.test.cjs tests/ai.test.cjs tests/sync.test.cjs",
+    "test": "node --test tests/core.test.cjs tests/ai.test.cjs tests/sync.test.cjs tests/deploy.test.cjs",
     "check": "node --check js/core.js && node --check js/preset.js && node --check js/store.js && node --check js/api.js && node --check js/app.js && node --check js/dopa.js && node --check js/sync-core.js && node --check js/persist.js && node --check js/tutorial.js && node --check js/ui.js && node --check js/ai-client.js && node --check js/config.js &&node --check sw.js",
-    "share": "node scripts/apk-share.cjs"
+    "share": "node scripts/apk-share.cjs",
+    "deploy": "node scripts/deploy.cjs"
   },
   "devDependencies": {
     "@capacitor/android": "^9.1.0",

@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://yamakou27321.github.io,http://localhost:4173,http://127.0.0.1:4173"
+ALLOWED_ORIGINS = "https://lexiweave-app.pages.dev,https://yamakou27321.github.io,http://localhost:4173,http://127.0.0.1:4173"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 # IPごとに 60秒で10回まで
