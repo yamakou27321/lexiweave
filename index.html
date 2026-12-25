@@ -95,10 +95,10 @@
 
         <div class="empty-cta" id="emptyCta" hidden>
           <h2>まずカードを用意しよう</h2>
-          <p>初期単語デッキを入れるか、1行メモから作れます。</p>
+          <p>初期単語デッキを入れるか、自分で追加できます。</p>
           <div class="btn-row center">
             <button class="btn btn-ghost" id="emptyPreset">初期デッキを追加</button>
-            <button class="btn btn-primary" id="emptyAdd">1行メモで作る</button>
+            <button class="btn btn-primary" id="emptyAdd">単語を追加する</button>
           </div>
         </div>
       </section>
@@ -106,9 +106,19 @@
       <!-- ================= EDITOR ================= -->
       <section class="screen" id="screen-editor">
         <div class="screen-head">
-          <h1>爆速メモ</h1>
-          <p class="muted">1行＝1枚。区切り（-> / ： / 空白）や #ジャンルタグ を自動判定します。</p>
+          <h1>単語を追加</h1>
+          <p class="muted" id="memoHint">1行＝1枚。区切り（-> / ： / 空白）や #ジャンルタグ を自動判定します。</p>
         </div>
+
+        <div class="btn-row entry-tabs" role="group" aria-label="入力の方法">
+          <button type="button" class="btn btn-sm" data-entry="pair">単語と答え</button>
+          <button type="button" class="btn btn-sm" data-entry="memo">爆速メモ</button>
+        </div>
+        <form id="pairForm" class="pair-form" hidden>
+          <label class="genre-field"><span>単語欄</span><input id="pairTerm" type="text" placeholder="例: accommodate" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+          <label class="genre-field"><span>答え欄(空欄なら自動で補完)</span><input id="pairMeaning" type="text" placeholder="例: 収容する" autocomplete="off"></label>
+          <button type="submit" class="btn btn-primary btn-block">この単語を追加</button>
+        </form>
 
         <textarea id="editorInput" class="editor-input" rows="7" spellcheck="false"
           autocapitalize="off" autocorrect="off"
@@ -681,6 +691,7 @@ accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #
           <div class="set-pane" data-set-pane="about">
           <section class="form-block">
             <h3>LexiWeave</h3>
+            <button type="button" class="btn btn-ghost btn-sm btn-block" id="showTutorial">使い方をもう一度見る</button>
             <p class="hint">
             外部データ: <b>Free Dictionary API</b>（キー不要・発音/音声/定義）と
             <b>Google Gemini</b>（和訳・現場例文・タグ・OCR）。
@@ -967,5 +978,6 @@ accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #
   <script src="js/sync-core.js"></script>
   <script src="js/persist.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/tutorial.js"></script>
 </body>
 </html>

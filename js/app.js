@@ -5722,6 +5722,39 @@
   emptyPreset.addEventListener('click', handleAddPreset);
   emptyAdd.addEventListener('click', function () { go('editor'); });
 
+  // 「単語と答え」欄は1行のメモに変換して、同じ登録処理に通す
+  function setEntryMode(mode) {
+    var pair = mode === 'pair';
+    $('#pairForm').hidden = !pair;
+    editorInput.hidden = pair;
+    $('#memoHint').hidden = pair;
+    $('#addBtn').parentNode.hidden = pair;
+    [].forEach.call(document.querySelectorAll('[data-entry]'), function (b) {
+      var on = b.getAttribute('data-entry') === mode;
+      b.classList.toggle('btn-primary', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    try { localStorage.setItem('lexiweave.entry', mode); } catch (e) { /* noop */ }
+  }
+  [].forEach.call(document.querySelectorAll('[data-entry]'), function (b) {
+    b.addEventListener('click', function () { setEntryMode(b.getAttribute('data-entry')); });
+  });
+  $('#pairForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var term = $('#pairTerm').value.trim(), meaning = $('#pairMeaning').value.trim();
+    if (!term) return;
+    if (Store.termExists(term)) { toast('「' + term + '」は登録済みです'); return; }
+    var draft = editorInput.value;
+    editorInput.value = meaning ? term + ' -> ' + meaning : term;
+    var before = Store.getState().cards.length;
+    addFromEditor();
+    editorInput.value = draft;
+    if (Store.getState().cards.length > before) { $('#pairForm').reset(); $('#pairTerm').focus(); }
+  });
+  var entry = null;
+  try { entry = localStorage.getItem('lexiweave.entry'); } catch (e) { /* noop */ }
+  setEntryMode(entry === 'memo' ? 'memo' : 'pair');
+
   editorInput.addEventListener('input', scheduleParse);
   editorInput.addEventListener('paste', function () { setTimeout(parseNow, 30); });
   if (editorAutoCat) {

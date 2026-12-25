@@ -2187,3 +2187,13 @@ body[data-nav-dir="back"] .screen.is-active { animation: screenInBack .34s cubic
 #syncBox { display: grid; gap: 10px; }
 #syncBox form { display: grid; gap: 10px; }
 #syncBox p { overflow-wrap: anywhere; }
+
+.entry-tabs { margin-bottom: 10px; }
+.entry-tabs .btn { flex: 1; }
+.pair-form { display: grid; gap: 10px; }
+.pair-form[hidden], .editor-actions[hidden], .editor-input[hidden] { display: none; }
+.tutorial { width: min(90vw, 380px); margin: auto; padding: 22px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: inherit; line-height: 1.7; }
+.tutorial::backdrop { background: rgba(0, 0, 0, .45); }
+.tutorial h2 { font-size: 18px; margin: 0 0 8px; }
+.tutorial small { display: block; margin: 10px 0; color: var(--muted); }
+.tutorial .btn-row { justify-content: flex-end; }
