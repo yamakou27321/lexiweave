@@ -2255,3 +2255,20 @@ body:not(.is-dopa) .chip { border-radius: 99px; padding: 8px 14px; }
 body:not(.is-dopa) .empty-cta { border: 0; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); padding: 28px 18px; }
 body:not(.is-dopa) .nav-btn.is-active { background: var(--accent-soft); border-radius: 14px; }
 body:not(.is-dopa) .nav-btn.is-active::before { display: none; }
+/* 追加・学習画面(ホームと同じ、丸みのある白い面) */
+body:not(.is-dopa) .screen-head h1 { font-size: 27px; font-weight: 800; }
+body:not(.is-dopa) :is(.genre-bar, .pair-form, .subject-folder, .preview-item, .editor-input) { border: 0; border-radius: 20px; box-shadow: var(--shadow); }
+body:not(.is-dopa) .genre-bar { padding: 14px 16px; margin-top: 14px; }
+body:not(.is-dopa) .pair-form { padding: 16px; background: var(--surface); }
+body:not(.is-dopa) .genre-field input { border-radius: 12px; padding: 10px 12px; }
+body:not(.is-dopa) .editor-input { background: var(--surface); }
+body:not(.is-dopa) .editor-input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+body:not(.is-dopa) :is(.entry-tabs, .seg-group) { padding: 4px; border: 0; border-radius: 99px; background: var(--surface-3); gap: 4px; }
+body:not(.is-dopa) .entry-tabs .btn { border: 0; border-radius: 99px; }
+body:not(.is-dopa) .entry-tabs .btn:not(.btn-primary) { background: transparent; }
+body:not(.is-dopa) .seg-btn { border-radius: 99px; }
+body:not(.is-dopa) :is(#screen-editor, #screen-study) .btn { border-radius: 99px; }
+body:not(.is-dopa) #screen-editor .btn-block { padding: 14px; border-radius: 14px; }
+body:not(.is-dopa) .media-mode-card { border-radius: 20px; min-height: 76px; }
+body:not(.is-dopa) .subject-folder-head { padding: 15px 16px; }
+body:not(.is-dopa) .unit-folder { border-radius: 14px; }
