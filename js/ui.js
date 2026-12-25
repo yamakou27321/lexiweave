@@ -16,4 +16,31 @@
     if (body) body.scrollTop = 0;
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.getAttribute('data-set-tab')); }); });
+
+  var local = document.getElementById('setLocalAI');
+  if (local && window.AIClient) {
+    local.checked = window.AIClient.isLocalOnly();
+    local.addEventListener('change', function () { window.AIClient.setLocalOnly(local.checked); });
+  }
+
+  var THEME_KEY = 'lexiweave.theme';
+  var themes = [].slice.call(document.querySelectorAll('[data-theme-name]'));
+  function setTheme(name) {
+    document.documentElement.setAttribute('data-theme', name);
+    themes.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-theme-name') === name ? 'true' : 'false');
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  }
+  themes.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var name = b.getAttribute('data-theme-name');
+      try { localStorage.setItem(THEME_KEY, name); } catch (e) { /* noop */ }
+      setTheme(name);
+    });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) { /* noop */ }
+  setTheme(saved || 'green');
 })();

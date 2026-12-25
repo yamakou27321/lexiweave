@@ -3945,8 +3945,8 @@
   }
 
   function syncProviderFields() {
-    var provider = (setAiProvider && setAiProvider.value) || cfg().aiProvider || 'gemini';
-    if (geminiFields) geminiFields.hidden = provider === 'freellmapi';
+    var provider = (setAiProvider && setAiProvider.value) || cfg().aiProvider || 'auto';
+    if (geminiFields) geminiFields.hidden = provider !== 'gemini';
     if (freeLlmFields) freeLlmFields.hidden = provider !== 'freellmapi';
   }
 
@@ -4128,7 +4128,7 @@
       if (aiQuickPasteStatus) aiQuickPasteStatus.textContent = '認識できませんでした（例: BASE_URL=http://127.0.0.1:31415/v1 / API_KEY=...）。';
       return false;
     }
-    var curProvider = (setAiProvider && setAiProvider.value) || cfg().aiProvider || 'gemini';
+    var curProvider = (setAiProvider && setAiProvider.value) || cfg().aiProvider || 'auto';
     var useGemini = parsed.provider === 'gemini' || (!parsed.provider && curProvider !== 'freellmapi');
     if (useGemini) {
       if (setAiProvider) setAiProvider.value = 'gemini';
@@ -4153,7 +4153,7 @@
   }
 
   function fillSettings() {
-    if (setAiProvider) setAiProvider.value = cfg().aiProvider || 'gemini';
+    if (setAiProvider) setAiProvider.value = cfg().aiProvider || 'auto';
     setKey.value = cfg().geminiKey || '';
     setModel.value = API.normalizeModel(cfg().geminiModel || API.DEFAULT_MODEL);
     if (setFreeLlmUrl) setFreeLlmUrl.value = cfg().freeLlmBaseUrl || API.DEFAULT_FREELM_URL;
@@ -4181,10 +4181,10 @@
     if (editorAutoCat) editorAutoCat.checked = autoCat;
     var model = API.normalizeModel(setModel.value);
     setModel.value = model;
-    var provider = setAiProvider ? setAiProvider.value : (cfg().aiProvider || 'gemini');
+    var provider = setAiProvider ? setAiProvider.value : (cfg().aiProvider || 'auto');
     syncProviderFields();
     Store.setSettings({
-      aiProvider: provider === 'freellmapi' ? 'freellmapi' : 'gemini',
+      aiProvider: provider === 'gemini' ? 'gemini' : 'auto',
       geminiKey: setKey.value.trim(),
       geminiModel: model,
       freeLlmBaseUrl: setFreeLlmUrl ? (setFreeLlmUrl.value.trim() || API.DEFAULT_FREELM_URL) : cfg().freeLlmBaseUrl,
@@ -4209,7 +4209,7 @@
   function handleTestKey() {
     readSettings();
     if (!hasAI()) {
-      toast(cfg().aiProvider === 'freellmapi' ? 'Base URLを入力してください' : 'APIキーを入力してください', 'error');
+      toast(cfg().aiProvider === 'auto' ? 'AIは未設定です（AI_SETUP.md を参照）' : 'APIキーを入力してください', 'error');
       return;
     }
     testKey.disabled = true;
@@ -4740,7 +4740,7 @@
   function handleOcrRun() {
     if (!ocrPayload) return;
     ocrRun.disabled = true;
-    var useAI = hasAI();
+    var useAI = hasAI() && cfg().aiProvider !== 'auto'; // 画像はプロキシ非対応
     ocrStatus.textContent = useAI
       ? 'AIが画像を読み取り中…（10〜30秒）'
       : 'OCRエンジンを準備中…（初回は読み込みに時間がかかります）';

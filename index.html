@@ -537,6 +537,7 @@
           <button type="button" class="set-tab" role="tab" data-set-tab="ai">AI</button>
           <button type="button" class="set-tab" role="tab" data-set-tab="data">データ・同期</button>
           <button type="button" class="set-tab" role="tab" data-set-tab="about">情報</button>
+          <button type="button" class="set-tab" role="tab" data-set-tab="design">デザイン</button>
         </div>
         <div class="sheet-body">
           <div class="set-pane is-active" data-set-pane="study">
@@ -570,24 +571,15 @@
           </div>
           <div class="set-pane" data-set-pane="ai">
           <section class="form-block">
-            <h3>AI設定（Gemini / FreeLLMAPI）</h3>
-            <p class="hint">単語の意味・例文・歌詞/字幕の和訳に使用します。キーはこの端末の中だけに保存されます。</p>
-            <div class="ai-quick-paste">
-              <label class="field">かんたん一括入力（BASE_URL=… / API_KEY=… をそのまま貼り付け）
-                <textarea id="setAiQuickPaste" rows="2" spellcheck="false" autocomplete="off"
-                  placeholder="BASE_URL=http://127.0.0.1:31415/v1&#10;API_KEY=freellmapi-..."></textarea>
-              </label>
-              <div class="btn-row">
-                <button type="button" class="btn btn-primary btn-sm grow" id="applyAiPasteBtn">反映して接続テスト</button>
-              </div>
-              <p class="hint" id="aiQuickPasteStatus"></p>
-            </div>
+            <h3>AI設定</h3>
+            <p class="hint">単語の意味・例文・歌詞/字幕の和訳に使用します。おまかせAIでは入力した文がGoogleのAIに送られます（個人情報は入れないでください）。自分のキーはこの端末内だけに保存します。</p>
             <label class="field">AIプロバイダ
               <select id="setAiProvider">
-                <option value="gemini">Google Gemini API</option>
-                <option value="freellmapi">FreeLLMAPI（OpenAI互換）</option>
-              </select>
+                <option value="auto">おまかせAI（キー不要・推奨）</option>
+                <option value="gemini">自分のGemini APIキー</option>
+                </select>
             </label>
+            <label class="switch"><input type="checkbox" id="setLocalAI"><span>ローカルAI（ブラウザ内）モード</span></label>
             <div id="geminiFields">
               <label class="field">Gemini APIキー
                 <input id="setKey" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
@@ -603,24 +595,6 @@
                   </datalist>
                 </label>
               </div>
-            </div>
-            <div id="freeLlmFields" hidden>
-              <label class="field">FreeLLMAPI Base URL
-                <input id="setFreeLlmUrl" type="url" placeholder="http://localhost:3001/v1" autocomplete="off" spellcheck="false">
-              </label>
-              <label class="field">FreeLLMAPI キー（不要なら空欄）
-                <input id="setFreeLlmKey" type="password" placeholder="freellmapi-…" autocomplete="off" spellcheck="false">
-              </label>
-              <label class="field">モデル（ルーティング）
-                <input id="setFreeLlmModel" list="freeLlmModelList" spellcheck="false" placeholder="auto">
-                <datalist id="freeLlmModelList">
-                  <option value="auto"></option>
-                  <option value="auto:fast"></option>
-                  <option value="auto:smart"></option>
-                  <option value="auto:reliable"></option>
-                  <option value="auto:cheap"></option>
-                </datalist>
-              </label>
             </div>
             <div style="margin-bottom:10px">
               <button class="btn btn-ghost btn-sm btn-block" id="testKey">接続テスト</button>
@@ -669,6 +643,19 @@ accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #
             <button class="btn btn-danger btn-block btn-sm" id="resetBtn">すべてのデータを削除</button>
           </section>
 
+          </div>
+          <div class="set-pane" data-set-pane="design">
+          <section class="form-block">
+            <h3>テーマカラー</h3>
+            <div class="theme-grid" id="themeGrid">
+              <button type="button" class="theme-btn" data-theme-name="green"><i></i>グリーン</button>
+              <button type="button" class="theme-btn" data-theme-name="blue"><i></i>ブルー</button>
+              <button type="button" class="theme-btn" data-theme-name="purple"><i></i>パープル</button>
+              <button type="button" class="theme-btn" data-theme-name="pink"><i></i>ピンク</button>
+              <button type="button" class="theme-btn" data-theme-name="orange"><i></i>オレンジ</button>
+              <button type="button" class="theme-btn" data-theme-name="mono"><i></i>モノクロ</button>
+            </div>
+          </section>
           </div>
           <div class="set-pane" data-set-pane="about">
           <section class="form-block">
@@ -948,13 +935,14 @@ accommodate -&gt; 収容する || 達成する || 同行する || 蓄積する #
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
+  <script src="js/config.js"></script>
+  <script src="js/ai-client.js"></script>
   <script src="js/core.js"></script>
   <script src="js/preset.js"></script>
   <script src="js/store.js"></script>
   <script src="js/api.js"></script>
   <script src="js/dopa.js"></script>
   <script src="js/app.js"></script>
-  <script src="js/config.js"></script>
   <script src="js/persist.js"></script>
   <script src="js/ui.js"></script>
 </body>
