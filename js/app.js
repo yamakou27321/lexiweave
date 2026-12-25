@@ -2945,6 +2945,7 @@
     if (videoPlayerView) videoPlayerView.hidden = true;
     if (videoShortsView) videoShortsView.hidden = true;
     syncMediaPlayerLayout();
+    renderVideoReady();
     renderVideoChannelShelves();
     renderVideoHistoryBox();
     renderVideoSavedList();
@@ -2972,7 +2973,9 @@
 
     var cues = v.cues || [];
     if (!cues.length) {
-      videoTranscript.innerHTML = '<div class="deck-empty">字幕を読み込み中、またはこの動画に英語字幕が見つかりませんでした。下の手動貼り付けからSRT/文字起こしも利用できます。</div>';
+      videoTranscript.innerHTML = video.capLoading === v.id
+        ? '<div class="deck-empty">字幕を確認中…</div>'
+        : captionHelpCard(v);
       return;
     }
     videoTranscript.innerHTML = cues.map(function (c, i) {
@@ -2988,6 +2991,87 @@
         (video.showJa && c.ja ? '<div class="cue-ja">' + esc(c.ja) + '</div>' : '') +
         '</div>';
     }).join('');
+  }
+
+  // 字幕がない動画: 文字起こしの貼り付けと、自分のキーでの自動生成
+  function captionHelpCard(v) {
+    var own = Subtitles.canGenerate(cfg());
+    var busy = video.generating === v.youtubeId;
+    return '<div class="media-card cap-help">' +
+      '<b>YouTubeの文字起こしをそのまま貼る（おすすめ・無料）</b>' +
+      '<ol><li>YouTubeで動画を開く</li><li>概要欄の「文字起こしを表示」を開いて全部コピー</li><li>ここに貼る</li></ol>' +
+      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=' + encodeURIComponent(v.youtubeId) + '">YouTubeでこの動画を開く</a>' +
+      '<textarea class="cap-paste" rows="5" spellcheck="false" aria-label="文字起こしの貼り付け欄" placeholder="0:05&#10;Hello and welcome…"></textarea>' +
+      '<button type="button" class="btn btn-primary btn-sm" data-cap="paste">字幕にする</button>' +
+      '<hr><b>自分の無料Geminiキーで自動生成する</b>' +
+      '<p class="hint">目安15分以内の公開動画。数分かかることがあります。ログイン中なら、作った字幕は共有され、他の人もすぐ使えます。</p>' +
+      (own
+        ? '<button type="button" class="btn btn-primary btn-sm" data-cap="generate"' + (busy ? ' disabled' : '') + '>' + (busy ? '生成中…' : 'AIで英語字幕を自動生成') + '</button>'
+        : '<button type="button" class="btn btn-ghost btn-sm" data-cap="settings">自分の無料Geminiキーを設定して自動生成する</button>') +
+      '</div>';
+  }
+
+  function applyCues(videoId, cues, title) {
+    var v = findSavedVideo(videoId);
+    if (!v) return;
+    Store.saveVideo(Object.assign({}, v, { cues: cues, title: title && v.title === v.youtubeId ? title : v.title }));
+    if (video.active && video.currentId === videoId) {
+      renderVideoTranscript();
+      autoTranslateVideoCues(videoId);
+    }
+  }
+
+  function generateCaptions() {
+    var v = findSavedVideo(video.currentId);
+    if (!v || video.generating) return;
+    var ytId = v.youtubeId;
+    video.generating = ytId;
+    renderVideoTranscript();
+    if (videoCaptionStatus) videoCaptionStatus.textContent = 'Geminiで字幕を生成中…';
+    Subtitles.generate(ytId, cfg()).then(function (cues) {
+      video.generating = '';
+      applyCues(v.id, cues);
+      var cur = findSavedVideo(v.id);
+      return Subtitles.share(ytId, cur && cur.title !== ytId ? cur.title : '', cues).then(function (shared) {
+        toast(shared ? '字幕を作成し、共有しました' : '字幕を作成しました', 'good');
+      });
+    }).catch(function (err) {
+      video.generating = '';
+      if (video.currentId === v.id) {
+        renderVideoTranscript();
+        if (videoCaptionStatus) videoCaptionStatus.textContent = err.message;
+      }
+    });
+  }
+
+  function onCaptionCardClick(e) {
+    var btn = e.target.closest('[data-cap]');
+    if (!btn) return;
+    var act = btn.getAttribute('data-cap');
+    if (act === 'generate') generateCaptions();
+    if (act === 'settings') {
+      fillSettings();
+      openSheet(settingsSheet);
+      $('[data-set-tab="ai"]').click();
+    }
+    if (act === 'paste') {
+      var cues = Core.parseSubtitles($('.cap-paste', videoTranscript).value);
+      if (!cues.length) { toast('文字起こしを貼り付けてください', 'error'); return; }
+      applyCues(video.currentId, cues);
+      toast('字幕を反映しました', 'good');
+    }
+  }
+
+  function renderVideoReady() {
+    var box = $('#videoReadyBox');
+    if (!box) return;
+    Subtitles.listCached(12).then(function (rows) {
+      box.innerHTML = rows.length
+        ? '<div class="linglass-shelf-row">' + rows.map(function (r) {
+            return renderVideoCardItem({ videoId: r.video_id, title: r.title });
+          }).join('') + '</div>'
+        : '<p class="hint">まだありません。動画を開いて、YouTubeの文字起こしを貼るか、自分のGeminiキーで字幕を作ると学習できます。</p>';
+    });
   }
 
   function updateCueJaDom(listEl, keyAttr, idx, ja, showJa) {
@@ -3044,7 +3128,7 @@
     ).then(function () {
       var cur = findSavedVideo(videoId);
       if (cur && video.active && video.currentId === videoId && videoCaptionStatus) {
-        videoCaptionStatus.textContent = 'YouTube英語字幕＋日本語訳（' + cur.cues.length + '行）';
+        videoCaptionStatus.textContent = '英語字幕＋日本語訳（' + cur.cues.length + '行）';
       }
     }).catch(function () {
       if (videoCaptionStatus && video.currentId === videoId) {
@@ -3182,11 +3266,25 @@
       }
     });
 
+    var needCaptions = v.youtubeId && (!(v.cues || []).length || autoFetchIfEmpty);
+    video.capLoading = needCaptions ? v.id : '';
     renderVideoTranscript();
 
-    if (v.youtubeId && (!(v.cues || []).length || autoFetchIfEmpty)) {
-      if (videoCaptionStatus) videoCaptionStatus.textContent = 'YouTube公式字幕を取得中…';
-      API.fetchYouTubeCaptions(v.youtubeId).then(function (cap) {
+    if (needCaptions) {
+      if (videoCaptionStatus) videoCaptionStatus.textContent = '字幕を確認中…';
+      if (v.title === v.youtubeId) {
+        API.fetchYouTubeTitle(v.youtubeId).then(function (title) {
+          var cur = findSavedVideo(v.id);
+          if (!title || !cur || cur.title !== cur.youtubeId) return;
+          Store.saveVideo(Object.assign({}, cur, { title: title }));
+          if (videoHeaderTitle && video.currentId === v.id && video.view === 'player') videoHeaderTitle.textContent = title;
+        });
+      }
+      Subtitles.fetchCached(v.youtubeId).then(function (hit) {
+        if (hit) return hit;
+        return API.canAutoFetchCaptions() ? API.fetchYouTubeCaptions(v.youtubeId) : { cues: [] };
+      }).then(function (cap) {
+        video.capLoading = '';
         var cur = findSavedVideo(v.id);
         if (!cur) return;
         var nextTitle = (cap.title && (cur.title === cur.youtubeId || !cur.title || cur.title.indexOf('YouTube (') === 0))
@@ -3204,11 +3302,13 @@
           if (saved.cues && saved.cues.length) {
             autoTranslateVideoCues(saved.id);
           } else if (videoCaptionStatus) {
-            videoCaptionStatus.textContent = 'この動画にはYouTube字幕がありませんでした（手動入力可）';
+            videoCaptionStatus.textContent = '下の方法で字幕を追加できます';
           }
         }
       }).catch(function (err) {
+        video.capLoading = '';
         if (videoCaptionStatus && video.currentId === v.id) {
+          renderVideoTranscript();
           videoCaptionStatus.textContent = '字幕取得エラー: ' + (err && err.message ? err.message : '取得不可');
         }
       });
@@ -3995,6 +4095,14 @@
     if (idx !== shorts.cue) paintShortCue(idx);
   }
 
+  function shortCues(id) {
+    return Subtitles.fetchCached(id).then(function (hit) {
+      if (hit) return hit.cues;
+      if (!API.canAutoFetchCaptions()) return [];
+      return API.fetchYouTubeCaptions(id).then(function (cap) { return (cap && cap.cues) || []; });
+    });
+  }
+
   function loadShortCaptions(slide) {
     var id = slide.getAttribute('data-short');
     var en = $('.short-en', slide);
@@ -4013,7 +4121,7 @@
     if (!shorts.cues[id]) en.textContent = '英語字幕を取得中…';
     var got = shorts.cues[id]
       ? Promise.resolve(shorts.cues[id])
-      : API.fetchYouTubeCaptions(id).then(function (cap) { return (cap && cap.cues) || []; });
+      : shortCues(id);
     got.then(function (cues) {
       shorts.cues[id] = cues;
       show();
@@ -4116,8 +4224,8 @@
       // 字幕がある動画を先に並べる（調べきれなくても6秒で表示する）
       var probe = pool(list, 6, function (v) {
         if (shorts.cues[v.videoId] || gen !== shorts.gen) return Promise.resolve();
-        return API.fetchYouTubeCaptions(v.videoId).then(function (cap) {
-          shorts.cues[v.videoId] = (cap && cap.cues) || [];
+        return shortCues(v.videoId).then(function (cues) {
+          shorts.cues[v.videoId] = cues;
         }).catch(function () {});
       });
       Promise.race([probe, new Promise(function (done) { setTimeout(done, 6000); })]).then(function () {
@@ -4921,6 +5029,7 @@
       reader.readAsText(file, 'utf-8');
     });
   }
+  if (videoTranscript) videoTranscript.addEventListener('click', onCaptionCardClick);
   if (videoSaveBtn) videoSaveBtn.addEventListener('click', saveManualSubtitlesOnCurrentVideo);
   if (videoTranslateBtn) videoTranslateBtn.addEventListener('click', translateCurrentVideo);
   if (videoExtractBtn) videoExtractBtn.addEventListener('click', extractCurrentVideo);

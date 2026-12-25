@@ -178,6 +178,12 @@
 
   // 全削除は「この端末だけ」。ログアウトするのでクラウドの単語帳は残る
   window.CloudSync = {
+    // ログイン中だけ共有キャッシュへ登録(既にあれば何もしない)。登録できたら true
+    saveSubtitles: async function (row) {
+      if (!user || !sb) return false;
+      var w = await sb.from('video_subtitles').insert(row);
+      return !w.error;
+    },
     onReset: function () { user = null; clearTimeout(timer); forget(); if (sb) sb.auth.signOut({ scope: 'local' }); }
   };
 

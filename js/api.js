@@ -86,7 +86,12 @@
       && location.protocol.indexOf('http') === 0
       && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
 
-    if (isLocalDev) {
+    // 公開版(Cloudflare Pages)は functions/api/proxy.js が YouTube を中継する
+    var isPagesYt = typeof location !== 'undefined'
+      && /\.pages\.dev$/.test(location.hostname)
+      && url.indexOf('https://www.youtube.com/') === 0;
+
+    if (isLocalDev || isPagesYt) {
       var ctrl = new AbortController();
       var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs + 2000);
       return fetch('/api/proxy', {
@@ -1138,11 +1143,17 @@
     }
   }
 
+  /** 利用者自身の端末から取れる環境(Androidアプリ・開発用PC)だけ true。公開Webでは運営サーバー経由の字幕取得をしない */
+  function canAutoFetchCaptions() {
+    return hasNativeBridge() || (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+  }
+
   /** YouTube公式 Innertube(Android) から英語・日本語字幕XMLと動画メタ情報を取得 */
   function fetchYouTubeCaptions(videoId) {
     var vid = String(videoId || '').trim();
     if (!vid) return Promise.reject(new Error('動画IDが不正です'));
     var Core = global.AppCore;
+    if (!canAutoFetchCaptions()) return Promise.reject(new Error('この環境では字幕の自動取得はできません'));
     return bridgeFetchText('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
       method: 'POST',
       headers: {
@@ -1164,6 +1175,10 @@
       timeoutMs: 15000
     }).then(function (res) {
       var data = JSON.parse(res.body || '{}');
+      // bot 判定などで拒否された応答は字幕ゼロに見える。「字幕なし」と区別する
+      if (data.playabilityStatus && data.playabilityStatus.status === 'LOGIN_REQUIRED') {
+        throw new Error('YouTubeが自動取得を拒否しました。下の欄に字幕を貼ると学習できます');
+      }
       var vd = data.videoDetails || {};
       var tracks = (data.captions && data.captions.playerCaptionsTracklistRenderer && data.captions.playerCaptionsTracklistRenderer.captionTracks) || [];
       var enTrack = pickTrack(tracks, ['en']) || tracks.find(function (t) { return t && t.languageCode !== 'ja'; }) || tracks[0] || null;
@@ -1442,6 +1457,16 @@
           avatar: '',
           videos: feed.videos || []
         };
+      });
+    }
+
+    if (parsed.type === 'videoId' && !canAutoFetchCaptions()) {
+      // 公開Web: oEmbed の投稿者URL(@ハンドル)からチャンネルを特定する
+      return bridgeFetchText('https://www.youtube.com/oembed?url=' +
+        encodeURIComponent('https://www.youtube.com/watch?v=' + parsed.value) + '&format=json').then(function (res) {
+        var m = String(JSON.parse(res.body || '{}').author_url || '').match(/\/(@[^/?#]+)$/);
+        if (!m) throw new Error('この動画からチャンネルを特定できませんでした');
+        return resolveYouTubeChannel(decodeURIComponent(m[1]));
       });
     }
 
@@ -1886,6 +1911,7 @@
     deepExplainWord: deepExplainWord,
     searchLyrics: searchLyrics,
     fetchYouTubeTitle: fetchYouTubeTitle,
+    canAutoFetchCaptions: canAutoFetchCaptions,
     fetchYouTubeCaptions: fetchYouTubeCaptions,
     translateFreeBatch: translateFreeBatch,
     translateWordFree: translateWordFree,

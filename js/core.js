@@ -909,7 +909,7 @@
 
   /** タイムスタンプ文字列を秒数に変換（例: 01:23.45 / 00:01:23,450 / 1:23） */
   function parseTimestamp(str) {
-    var m = String(str || '').trim().match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$/);
+    var m = String(str || '').trim().match(/^(?:(\d{1,2}):)?(\d{1,3}):(\d{2})(?:[.,](\d{1,3}))?$/);
     if (!m) return null;
     var h = m[1] ? Number(m[1]) : 0;
     var min = Number(m[2]);
@@ -986,25 +986,39 @@
     // 2) YouTube文字起こし / プレーン行
     var out = [];
     var pendingTime = null;
+    var timed = lines.some(function (l) { return /^\s*(?:\d{1,2}:)?\d{1,3}:\d{2}(?!\d*:)/.test(l); });
+    // 時刻の直後に付く読み上げ用ラベル(「1分5秒」「1 minute, 5 seconds」)
+    var spoken = /^(?:(?:\d+\s*時間\s*)?(?:\d+\s*分\s*)?\d+\s*秒|(?:\d+\s*時間\s*)?\d+\s*分(?!\S*[ぁ-ん])|(?:\d+\s*(?:hours?|minutes?|seconds?)(?:,\s*)?)+)\s*/;
+    function push(start, body) {
+      var bi = splitBilingualLine(body);
+      out.push({ start: start, end: null, text: bi.text, ja: bi.ja });
+    }
     for (var j = 0; j < lines.length; j++) {
       var l = lines[j].trim();
       if (!l) continue;
-      var tsOnly = l.match(/^(?:(\d{1,2}:)?\d{1,2}:\d{2})$/);
-      if (tsOnly) {
-        pendingTime = parseTimestamp(l);
+      var tm = l.match(/^((?:\d{1,2}:)?\d{1,3}:\d{2})\s*(.*)$/);
+      if (tm) {
+        var rest = tm[2].replace(spoken, '').trim();
+        pendingTime = parseTimestamp(tm[1]);
+        if (rest) { push(pendingTime, rest); pendingTime = null; }
         continue;
       }
-      var tsInline = l.match(/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$/);
-      if (tsInline) {
-        var biInline = splitBilingualLine(tsInline[2]);
-        out.push({ start: parseTimestamp(tsInline[1]), end: null, text: biInline.text, ja: biInline.ja });
-        pendingTime = null;
+      if (!timed) {
+        // 時刻なし: 長い段落は文ごとに分ける
+        (splitBilingualLine(l).ja ? [l] : l.split(/(?<=[.!?])\s+/))
+          .forEach(function (part) { if (part.trim()) push(null, part.trim()); });
         continue;
       }
-      var biPlain = splitBilingualLine(l);
-      out.push({ start: pendingTime, end: null, text: biPlain.text, ja: biPlain.ja });
-      pendingTime = null;
+      var last = out[out.length - 1];
+      if (pendingTime !== null) { push(pendingTime, l); pendingTime = null; }
+      else if (!last) push(null, l);
+      else if (JP_RE.test(l) && !JP_RE.test(last.text)) last.ja = (last.ja + ' ' + l).trim();
+      else last.text += ' ' + l;   // 折り返された続きの行
     }
+    out.forEach(function (c, i) {
+      var next = out[i + 1];
+      if (c.start !== null && next && next.start !== null) c.end = next.start;
+    });
     return out;
   }
 
@@ -1534,7 +1548,7 @@
     tagSummary: tagSummary, groupCardsByTag: groupCardsByTag,
     subjectSummary: subjectSummary, groupCardsBySubject: groupCardsBySubject,
     todayKey: todayKey, shiftDayKey: shiftDayKey, highlight: highlight,
-    extractYouTubeId: extractYouTubeId, parseSubtitles: parseSubtitles,
+    extractYouTubeId: extractYouTubeId, parseSubtitles: parseSubtitles, parseTimestamp: parseTimestamp,
     parseLrc: parseLrc, tokenizeSentence: tokenizeSentence,
     decodeHtmlEntities: decodeHtmlEntities,
     parseYouTubeTimedTextXml: parseYouTubeTimedTextXml,

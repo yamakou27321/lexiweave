@@ -15,3 +15,20 @@ test('dist は公開ファイルだけで、sw.js のキャッシュ対象が揃
   // Pages は *.html を拡張子なしへ転送する。転送された応答はオフライン表示に使えない
   assert.ok(!/\.html'/.test(shell));
 });
+
+test('YouTube中継は自サイトからの YouTube 宛てだけ通す', async () => {
+  const { onRequestPost } = await import('../functions/api/proxy.js');
+  const call = (origin, url) => onRequestPost({ request: new Request('https://a.pages.dev/api/proxy', {
+    method: 'POST', headers: { Origin: origin }, body: JSON.stringify({ url }) }) });
+  assert.strictEqual((await call('https://evil.example', 'https://www.youtube.com/oembed')).status, 403);
+  for (const url of ['https://example.com/oembed', 'http://www.youtube.com/oembed', 'https://www.youtube.com/watch?v=x']) {
+    assert.strictEqual((await call('https://a.pages.dev', url)).status, 403, url);
+  }
+});
+
+test('検索結果ページから ytInitialData を取り出す', async () => {
+  const { extractInitialData } = await import('../functions/api/proxy.js');
+  const json = '{"a":"};x","b":1}';
+  assert.strictEqual(extractInitialData('<script nonce="n">var ytInitialData = ' + json + ';</script>'), json);
+  assert.strictEqual(extractInitialData('<title>Sorry...</title>'), '');
+});
